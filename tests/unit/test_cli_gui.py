@@ -85,6 +85,7 @@ def test_hide_owned_windows_console(
     kernel.GetConsoleProcessList.side_effect = console_processes
     kernel.GetConsoleWindow.return_value = 123
     user.IsWindowVisible.return_value = visible
+    monkeypatch.setattr(sys, "platform", "win32")
     monkeypatch.setattr(ctypes, "WinDLL", {"kernel32": kernel, "user32": user}.__getitem__, raising=False)
     cli._hide_owned_windows_console()
     if hide:

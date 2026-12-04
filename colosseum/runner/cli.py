@@ -423,25 +423,27 @@ def _run_with_interrupt_handlers(action: Callable[[], int], previous: RuntimeCon
 
 
 def _hide_owned_windows_console() -> None:
-    import ctypes
-    from ctypes import wintypes
+    if sys.platform == "win32":
+        import ctypes
+        from ctypes import wintypes
 
-    kernel = ctypes.WinDLL("kernel32")
-    user = ctypes.WinDLL("user32")
-    kernel.GetConsoleProcessList.argtypes = [ctypes.POINTER(wintypes.DWORD), wintypes.DWORD]
-    kernel.GetConsoleProcessList.restype = wintypes.DWORD
-    kernel.GetConsoleWindow.restype = wintypes.HWND
-    user.IsWindowVisible.argtypes = [wintypes.HWND]
-    user.IsWindowVisible.restype = wintypes.BOOL
-    user.ShowWindow.argtypes = [wintypes.HWND, ctypes.c_int]
-    user.ShowWindow.restype = wintypes.BOOL
+        kernel = ctypes.WinDLL("kernel32")
+        user = ctypes.WinDLL("user32")
+        kernel.GetConsoleProcessList.argtypes = [ctypes.POINTER(wintypes.DWORD), wintypes.DWORD]
+        kernel.GetConsoleProcessList.restype = wintypes.DWORD
+        kernel.GetConsoleWindow.restype = wintypes.HWND
+        user.IsWindowVisible.argtypes = [wintypes.HWND]
+        user.IsWindowVisible.restype = wintypes.BOOL
+        user.ShowWindow.argtypes = [wintypes.HWND, ctypes.c_int]
+        user.ShowWindow.restype = wintypes.BOOL
 
-    process_id = wintypes.DWORD()
-    if kernel.GetConsoleProcessList(ctypes.byref(process_id), 1) != 1 or process_id.value != os.getpid():
-        return
-    window = kernel.GetConsoleWindow()
-    if window and user.IsWindowVisible(window):
-        user.ShowWindow(window, 0)  # SW_HIDE
+        process_id = wintypes.DWORD()
+        count = kernel.GetConsoleProcessList(ctypes.byref(process_id), 1)
+        if count != 1 or process_id.value != os.getpid():
+            return
+        window = kernel.GetConsoleWindow()
+        if window and user.IsWindowVisible(window):
+            user.ShowWindow(window, 0)  # SW_HIDE
 
 
 def _frozen_gui() -> int | None:
@@ -451,8 +453,7 @@ def _frozen_gui() -> int | None:
         if exc.name not in {"colosseum_extensions", "colosseum_extensions.ui", "colosseum_extensions.ui.app"}:
             raise
         return None
-    if sys.platform == "win32":
-        _hide_owned_windows_console()
+    _hide_owned_windows_console()
     return int(gui_main())
 
 
