@@ -21,6 +21,11 @@ If ``colosseum-extensions`` is installed, its desktop UI is also bundled and
 opening the launcher without arguments starts the UI. Rebuild existing bundles
 after installing the extension.
 
+On Windows, double-clicking the launcher hides its own classic console when
+the UI starts. The console can appear briefly, and Windows Terminal may leave
+its window or tab visible. Invoking the launcher from an existing terminal
+keeps that terminal available.
+
 Test scripts, suite TOML files, and config files stay **outside** the archive.
 Operators run the frozen launcher the same way they would the CLI::
 
