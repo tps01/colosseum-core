@@ -67,6 +67,9 @@ for entry_point in _plugin_entry_points():
     hiddenimports += collect_submodules(package_name)
     datas += collect_data_files(package_name)
     binaries += collect_dynamic_libs(package_name)
+    if package_name == "colosseum_messaging" and find_spec("netaddr") is not None:
+        # Vendor matching reads these registry files through package resources.
+        datas += collect_data_files("netaddr", includes=["eui/*.idx", "eui/*.txt"])
 
     dist_name = _dist_name(entry_point)
     if dist_name and dist_name not in seen_dists:

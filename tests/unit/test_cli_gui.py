@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import ctypes
 import io
+import os
 import sys
 from contextlib import redirect_stdout
 from types import ModuleType
+from unittest.mock import Mock
 
 import colosseum.runner.cli as cli
 import pytest
@@ -67,6 +70,27 @@ def test_frozen_no_arguments_launches_ui(monkeypatch: pytest.MonkeyPatch) -> Non
     monkeypatch.setattr(sys, "frozen", True, raising=False)
     monkeypatch.setattr(cli, "_frozen_gui", lambda: 7)
     assert run_cli([]) == 7
+
+
+@pytest.mark.parametrize(("attached", "visible", "hide"), [(1, True, True), (2, True, False), (1, False, False)])
+def test_hide_owned_windows_console(
+    monkeypatch: pytest.MonkeyPatch, attached: int, visible: bool, hide: bool
+) -> None:
+    kernel, user = Mock(), Mock()
+
+    def console_processes(pointer: object, _count: int) -> int:
+        ctypes.cast(pointer, ctypes.POINTER(ctypes.c_ulong))[0] = os.getpid()
+        return attached
+
+    kernel.GetConsoleProcessList.side_effect = console_processes
+    kernel.GetConsoleWindow.return_value = 123
+    user.IsWindowVisible.return_value = visible
+    monkeypatch.setattr(ctypes, "WinDLL", {"kernel32": kernel, "user32": user}.__getitem__, raising=False)
+    cli._hide_owned_windows_console()
+    if hide:
+        user.ShowWindow.assert_called_once_with(123, 0)
+    else:
+        user.ShowWindow.assert_not_called()
 
 
 @pytest.mark.parametrize("flag", ["-h", "--help"])
