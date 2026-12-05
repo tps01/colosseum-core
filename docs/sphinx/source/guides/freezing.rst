@@ -17,6 +17,10 @@ What gets frozen
 environment. Every distribution that exposes a ``colosseum.plugins`` entry
 point in that environment is collected into the bundle, along with colosseum
 core. Install only the plugins you want to ship before you build.
+The bundle records its plugin entry points and distribution versions at build
+time. The frozen runner uses this record for plugin registration and run
+provenance, and falls back to metadata discovery if the record is unavailable
+or invalid. Standard Python installs discover plugins from installed packages.
 If ``colosseum-extensions`` is installed, its desktop UI is also bundled and
 opening the launcher without arguments starts the UI. Rebuild existing bundles
 after installing the extension.
