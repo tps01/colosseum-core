@@ -781,6 +781,143 @@ def test_endex_then_systemexit_0_keeps_suite_pass(
     assert _container_summary(container)["overall_result"] == "PASS"
 
 
+@pytest.mark.parametrize("fail_fast", [False, True, "error"])
+@pytest.mark.parametrize("phase", ["setup", "between_tests", "teardown"])
+def test_support_finalize_error_fails_suite_and_respects_fail_fast(
+    fixtures_dir,
+    core_config,
+    isolated_cwd,
+    monkeypatch,
+    fail_fast,
+    phase,
+) -> None:
+    """Finalize errors on supporting slots always fail the suite; fail_fast gates the schedule."""
+    from colosseum.results import finalize
+
+    original = finalize.finalize_run
+
+    def boom(ctx, *args, **kwargs):
+        if ctx.phase == phase:
+            raise OSError(f"induced {phase} finalize failure")
+        return original(ctx, *args, **kwargs)
+
+    monkeypatch.setattr(finalize, "finalize_run", boom)
+    scripts = (fixtures_dir / "scripts").as_posix()
+    fail_fast_toml = {False: "false", True: "true", "error": '"error"'}[fail_fast]
+    suite = isolated_cwd / "suite.toml"
+    suite.write_text(
+        f'name = "support-finalize"\nfail_fast = {fail_fast_toml}\n'
+        f'setup = ["{scripts}/setup_ok.py"]\n'
+        f'tests = ["{scripts}/pass_test.py", "{scripts}/pass_test_b.py"]\n'
+        f'between_tests = ["{scripts}/count_between.py"]\n'
+        f'teardown = ["{scripts}/teardown_ok.py", "{scripts}/teardown_ok_b.py"]\n',
+        encoding="utf-8",
+    )
+    _run_suite_expect_exit(suite, core_config, isolated_cwd, 1)
+    container = latest_suite_container(isolated_cwd)
+    summary = _container_summary(container)
+    assert summary["overall_result"] == "FAIL"
+    assert summary["suite_failed"] is True
+    assert _slot_with_stem(container, "teardown_ok")
+    assert _slot_with_stem(container, "teardown_ok_b")
+
+    if phase == "setup":
+        assert _slot_with_stem(container, "setup_ok")
+        if fail_fast is True:
+            assert slot_dirs_matching(container, "pass_test") == []
+            assert slot_dirs_matching(container, "count_between") == []
+            assert summary["fail_fast_stopped"] is True
+        else:
+            assert _slot_with_stem(container, "pass_test")
+            assert summary["fail_fast_stopped"] is False
+    elif phase == "between_tests":
+        assert _slot_with_stem(container, "pass_test")
+        assert _slot_with_stem(container, "count_between")
+        if fail_fast is True:
+            assert slot_dirs_matching(container, "pass_test_b") == []
+            assert summary["fail_fast_stopped"] is True
+        else:
+            assert _slot_with_stem(container, "pass_test_b")
+            assert summary["fail_fast_stopped"] is False
+    else:
+        assert _slot_with_stem(container, "pass_test_b")
+        assert summary["fail_fast_stopped"] is False
+
+
+@pytest.mark.parametrize(
+    ("fail_fast", "next_test_ran", "stopped"),
+    [
+        (True, False, True),
+        ("error", True, False),
+        (False, True, False),
+    ],
+)
+def test_owed_limit_blocked_at_finalize_respects_fail_fast(
+    fixtures_dir,
+    core_config,
+    isolated_cwd,
+    fail_fast,
+    next_test_ran,
+    stopped,
+) -> None:
+    """Unmeasured limits become BLOCKED during finalize and drive fail_fast correctly."""
+    scripts = (fixtures_dir / "scripts").as_posix()
+    limits = isolated_cwd / "limits.toml"
+    limits.write_text("[rail]\nexpected_val = 3.3\ntolerance = 0.1\n", encoding="utf-8")
+    subject = isolated_cwd / "subject.py"
+    subject.write_text("def main():\n    pass\n", encoding="utf-8")
+    fail_fast_toml = {False: "false", True: "true", "error": '"error"'}[fail_fast]
+    suite = isolated_cwd / "suite.toml"
+    suite.write_text(
+        f'name = "owed-blocked"\nfail_fast = {fail_fast_toml}\n'
+        f'parameters = "limits.toml"\n'
+        f'tests = ["subject.py", "{scripts}/pass_test.py"]\n'
+        f'teardown = ["{scripts}/teardown_ok.py"]\n',
+        encoding="utf-8",
+    )
+    _run_suite_expect_exit(suite, core_config, isolated_cwd, 1)
+    container = latest_suite_container(isolated_cwd)
+    subject_slot = _slot_with_stem(container, "subject")
+    rows = query_db(
+        subject_slot,
+        "SELECT status, command FROM verifications WHERE command = 'owed_limit'",
+    )
+    assert rows == [("BLOCKED", "owed_limit")]
+    assert bool(slot_dirs_matching(container, "pass_test")) is next_test_ran
+    assert _slot_with_stem(container, "teardown_ok")
+    summary = _container_summary(container)
+    assert summary["overall_result"] == "FAIL"
+    assert summary["fail_fast_stopped"] is stopped
+
+
+def test_setup_slot_does_not_record_owed_limits(
+    fixtures_dir,
+    core_config,
+    isolated_cwd,
+) -> None:
+    scripts = (fixtures_dir / "scripts").as_posix()
+    limits = isolated_cwd / "limits.toml"
+    limits.write_text("[rail]\nexpected_val = 3.3\ntolerance = 0.1\n", encoding="utf-8")
+    suite = isolated_cwd / "suite.toml"
+    suite.write_text(
+        'name = "setup-no-owed"\n'
+        'parameters = "limits.toml"\n'
+        f'setup = ["{scripts}/setup_ok.py"]\n'
+        f'tests = ["{scripts}/pass_test.py"]\n',
+        encoding="utf-8",
+    )
+    # Test slot also loads the limits and never measures them → suite FAIL.
+    _run_suite_expect_exit(suite, core_config, isolated_cwd, 1)
+    container = latest_suite_container(isolated_cwd)
+    setup_slot = _slot_with_stem(container, "setup_ok")
+    assert query_db(setup_slot, "SELECT command FROM verifications") == []
+    test_slot = _slot_with_stem(container, "pass_test")
+    assert query_db(
+        test_slot,
+        "SELECT status FROM verifications WHERE command = 'owed_limit'",
+    ) == [("BLOCKED",)]
+
+
 def test_fail_fast_setup_missing_parameters_fails_suite(
     fixtures_dir,
     core_config,
