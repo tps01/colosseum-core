@@ -134,9 +134,13 @@ Selection and precedence:
   file, it selects the test-entry file or the test script's sibling file.
 * Setup, ``between_tests``, and teardown scripts receive only the suite-level
   file, if present; they do not load test-entry or sibling parameter files.
+  They can read suite parameters and fail through explicit checks or execution
+  errors. Automatic owed-limit ``BLOCKED`` rows are generated only for test
+  slots and for standalone ``colosseum run`` / direct-Python tests.
 * Explicitly selected missing or invalid parameter files fail the slot. An
   absent optional sibling file is simply not loaded. Tables with limit fields
-  can create owed verifications, so only configure checks the test should run.
+  can create owed verifications on test slots, so only configure checks the
+  test should run.
 
 For the parameter-file format and lookup by evidence key, see
 :doc:`using_parameters`. See ``examples/parameters/`` in the core repository

@@ -36,9 +36,11 @@ tables, CLI precedence, and disabling stacking.
 
 When a file is loaded, a ``key=`` with no section keeps the arguments from the
 call. A section that is present overrides those arguments. A present but invalid
-file fails the slot before ``main``. If a run ends before measuring a key with
-configured limits, finalization records the corresponding verification as
-``BLOCKED``. Sections that contain ``expected_val``,
+file fails the slot before ``main``. If a standalone run or a suite **test**
+slot ends before measuring a key with configured limits, finalization records
+the corresponding verification as ``BLOCKED``. Setup, ``between_tests``, and
+teardown slots may still load a suite-level parameters file, but they do not
+receive automatic owed-limit checks. Sections that contain ``expected_val``,
 ``expected_result``, ``tolerance``, ``minimum``, ``maximum``, ``exact``, or
 ``expected`` define those outstanding checks (called *owed limits*).
 
