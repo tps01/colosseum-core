@@ -67,6 +67,12 @@ for entry_point in _plugin_entry_points():
     hiddenimports += collect_submodules(package_name)
     datas += collect_data_files(package_name)
     binaries += collect_dynamic_libs(package_name)
+    if package_name == "colosseum_equipment":
+        # PyVISA imports its selected backend by name at runtime.
+        for backend in ("pyvisa_py", "pyvisa_sim"):
+            if find_spec(backend) is not None:
+                hiddenimports.append(backend)
+                datas += collect_data_files(backend)
     if package_name == "colosseum_messaging" and find_spec("netaddr") is not None:
         # Vendor matching reads these registry files through package resources.
         datas += collect_data_files("netaddr", includes=["eui/*.idx", "eui/*.txt"])

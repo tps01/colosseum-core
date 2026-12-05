@@ -57,9 +57,12 @@ def _plugin_package_path_roots() -> list[str]:
 
     roots: list[str] = []
     seen: set[str] = set()
-    for entry_point in _discovered_for_group("colosseum.plugins"):
-        module_name = entry_point.value.split(":", 1)[0].strip()
-        package_name = module_name.split(".", 1)[0]
+    packages = [
+        entry_point.value.split(":", 1)[0].strip().split(".", 1)[0]
+        for entry_point in _discovered_for_group("colosseum.plugins")
+    ]
+    packages.append("colosseum_extensions")
+    for package_name in packages:
         try:
             base, _pkg_dir = get_package_paths(package_name)
         except ValueError:

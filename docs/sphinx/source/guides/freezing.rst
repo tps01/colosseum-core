@@ -65,6 +65,9 @@ runnable directory.
 Limits
 ------
 
+* Equipment bundles collect the installed PyVISA-py and PyVISA-sim backends,
+  including the default simulator definition. Keep custom simulator YAML with
+  the bench configuration that references it.
 * System instrument libraries such as NI-VISA are not copied into the bundle.
   Install them on the target machine when your config uses VISA instruments.
 * Playwright browsers are a separate download; freezing ``colosseum-gui`` does
