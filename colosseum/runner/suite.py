@@ -144,6 +144,15 @@ def _mark_post_endex_slot_failure(ctx: RuntimeContext, script: Path, phase: str)
             break
 
 
+def _classify_finalized_outcome(ctx: RuntimeContext) -> _SlotFailure | None:
+    """Map the post-finalize aggregator to a slot-failure reason, if any."""
+    if ctx.result_aggregator.suite_error:
+        return "slot_error"
+    if ctx.result_aggregator.overall_pass():
+        return None
+    return "required_failure"
+
+
 def _suite_is_cycling(suite: SuiteDefinition) -> bool:
     return suite.cycle_count > 1 or suite.cycle_for is not None
 
@@ -350,15 +359,18 @@ def _run_script_slot(
             )
     if ctx.interrupted:
         raise KeyboardInterrupt
-    if (
-        not stop_fail_fast
-        and suite.fail_fast == "error"
-        and phase == "test"
-        and ctx.result_aggregator.suite_error
-    ):
-        # Automatic finalization can record a slot error after the script outcome was scored.
-        _stop_remaining_work(ctx, script, "slot_error")
-        return True
+    # Finalization can add BLOCKED owed keys or a slot error after the script outcome.
+    if not stop_fail_fast:
+        finalized_reason = _classify_finalized_outcome(ctx)
+        if finalized_reason is not None:
+            stop_fail_fast = _record_slot_failure(
+                suite,
+                ctx,
+                script,
+                phase=phase,
+                affects_suite_result=affects_suite_result,
+                reason=finalized_reason,
+            )
     return stop_fail_fast
 
 
