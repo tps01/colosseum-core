@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import runpy
 import stat
 import sys
 import tarfile
@@ -27,12 +28,43 @@ def test_hook_is_packaged_as_resource() -> None:
     assert hook.is_file()
 
 
+@pytest.mark.parametrize("with_messaging", [False, True])
+def test_hook_collects_netaddr_registry_data_for_messaging(
+    monkeypatch: pytest.MonkeyPatch, *, with_messaging: bool,
+) -> None:
+    import importlib.metadata
+    import importlib.util
+
+    import PyInstaller.utils.hooks as hooks
+
+    plugin = SimpleNamespace(name="messaging", value="colosseum_messaging:register")
+    entries = SimpleNamespace(select=lambda **_kwargs: [plugin] if with_messaging else [])
+    monkeypatch.setattr(importlib.metadata, "entry_points", lambda: entries)
+    monkeypatch.setattr(importlib.util, "find_spec", lambda name: object() if name == "netaddr" else None)
+    monkeypatch.setattr(hooks, "collect_submodules", lambda _name: [])
+    monkeypatch.setattr(hooks, "collect_dynamic_libs", lambda _name: [])
+    monkeypatch.setattr(hooks, "copy_metadata", lambda _name: [])
+    calls = []
+
+    def collect(name: str, **kwargs: object) -> list[tuple[str, str]]:
+        calls.append((name, kwargs))
+        return []
+
+    monkeypatch.setattr(hooks, "collect_data_files", collect)
+    hook = resources.files("colosseum").joinpath("hooks", "hook-colosseum.py")
+    with resources.as_file(hook) as path:
+        runpy.run_path(str(path))
+    registry_calls = [kwargs for name, kwargs in calls if name == "netaddr"]
+    assert registry_calls == ([{"includes": ["eui/*.idx", "eui/*.txt"]}] if with_messaging else [])
+
+
 def test_plugin_package_path_roots_dedupes_and_skips_missing(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
     root_a = tmp_path / "plugin_a"
     root_b = tmp_path / "plugin_b"
+    extensions_root = tmp_path / "editable_extensions"
     root_a.mkdir()
     root_b.mkdir()
 
@@ -52,6 +84,7 @@ def test_plugin_package_path_roots_dedupes_and_skips_missing(
         mapping = {
             "plugin_a": (str(root_a), str(root_a / "plugin_a")),
             "plugin_b": (str(root_b), str(root_b / "plugin_b")),
+            "colosseum_extensions": (str(extensions_root), str(extensions_root / "colosseum_extensions")),
         }
         if name not in mapping:
             raise ValueError(name)
@@ -61,7 +94,7 @@ def test_plugin_package_path_roots_dedupes_and_skips_missing(
 
     monkeypatch.setattr(hooks_mod, "get_package_paths", fake_get_package_paths)
 
-    assert _plugin_package_path_roots() == [str(root_a), str(root_b)]
+    assert _plugin_package_path_roots() == [str(root_a), str(root_b), str(extensions_root)]
 
 
 def _fake_app_dir(tmp_path: Path) -> Path:
