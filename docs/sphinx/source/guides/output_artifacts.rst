@@ -62,36 +62,14 @@ clock changes. Existing summaries are not updated retroactively.
 Completed results in SQLite
 ---------------------------
 
-Raw ``measurements`` retain their existing columns, append behavior, JSON
-encoding, and lookup/list ordering, including undecorated plugin series.
-Three core-owned tables add inspectable completion data:
-
-* ``verification_requirements`` attaches each requirement ID to its source
-  verification ID and zero-based ordinal. Repeated IDs and first-seen ordering
-  are retained. Owed-limit BLOCKED verifications retain their configured IDs.
-* ``run_result`` has at most one row (``id=1``), with ``kind``,
-  ``overall_result``, ``exit_code``, ``completed_at``, ``format_version=1``,
-  and ``payload_json``. The payload contains the existing summary JSON fields,
-  plus ``outcomes`` and ``optional_outcomes`` with scored kind, identity,
-  status, optionality, message, cause, description, and requirement IDs.
-  ``stored_status`` mirrors the ``overall_status`` entry in ``run_metadata``. It records
-  ``PASS``, ``FAIL``, or ``INCOMPLETE``, with ``N/A`` for supporting slots
-  that do not contribute to the suite verdict and complete without interruption.
-  Raw sample payloads are stored in the measurements table. The snapshot and
-  result metadata commit together.
-* The suite container's ``suite_slot_results`` has one row per occurrence,
-  identified by ``slot_id`` in execution order. Columns retain phase, script,
-  relative output directory, test/repeat/cycle indexes, scoring participation,
-  verdict, exit code, and the slot's compact result in ``payload_json``.
-  Raw measurements remain in each slot database.
-
-The suite's ``run_result`` payload has the existing suite summary fields:
-test counts, slot lists, common failed-verification ranking, requirement
-rollup, and provenance. Rollups use finalized test-slot facts, including
-no-artifacts runs, rather than reading child summary files. Supporting phases
-do not contribute to test statistics or requirement rollups. Requirement
-failures, including optional checks, retain their existing independent
-traceability semantics; they do not introduce another exit-code policy.
+Each run with artifacts stores a completion snapshot. ``run_result`` has at most
+one row with ``overall_result`` (``PASS``, ``FAIL``, or ``INCOMPLETE``),
+``exit_code``, and a payload that mirrors ``summary.json``. Supporting suite
+slots that do not contribute to the suite verdict and complete without
+interruption store ``N/A``. The suite container's ``suite_slot_results`` has one
+row per slot occurrence. Raw measurements remain in each slot database.
+Plugin authors: see :doc:`runtime_execution` and :doc:`implementing_evidence`
+for ``verification_requirements``, payload fields, and format versioning.
 
 A missing snapshot means completion data is unavailable, not PASS. Older
 supported databases remain readable without these tables. An exception after
@@ -195,9 +173,11 @@ Example excerpts
 
 **summary.txt** (abbrev.)::
 
-   Overall: FAIL (exit 1)
-   Required: FAIL=0 ERROR=1 BLOCKED=1 PASS=0
-   parameters_file: C:\bench\limits.toml
+   Overall result: FAIL
+   Exit code: 1
+   Measurements: 0
+   Verifications (required): ERROR=1 BLOCKED=1 PASS=0 FAIL=0
+   Parameters file: C:\bench\limits.toml
 
 **WATS** (abbrev.; ``result`` is ``F`` when a unit abort left owed limits
 ``BLOCKED``; ``E`` when a required ``cause=procedural`` command failed)::
@@ -263,9 +243,24 @@ Use ``-o/--output-dir`` on the CLI to choose a different output root (see
 record provenance once on the container (``debug.log``, ``execution.sqlite``, and
 ``summary.json``). Slot folders do not repeat that snapshot. Completed
 output directories are renamed with the final result, for example
-``outputs/<timestamp>_<name>-pass/`` or ``outputs/<timestamp>_<name>-fail/``. Disable
+``outputs/<timestamp>_<name>-pass/``, ``outputs/<timestamp>_<name>-fail/``, or
+``outputs/<timestamp>_<name>-incomplete/``. Disable
 persisted output with ``--no-artifacts``, ``load_config(..., no_artifacts=True)``, or
 ``COLOSSEUM_NO_ARTIFACTS=1`` (see :doc:`running_tests`).
+
+Paths and bundles
+-----------------
+
+Linked scripts follow the platform's Python behavior for sibling imports.
+Colosseum looks for sibling config, metadata, and parameters beside the target
+script. Relative entries in suite TOML files start beside the target TOML.
+Core saves artifact references to their targets, using paths relative to the
+run for artifacts inside it.
+
+The cleanup script preserves symlinks and junctions and skips generated
+directories that contain links. Executable ZIP bundles require regular files
+and directories. Tar bundles can include relative symlinks whose targets are
+inside the bundle. See :doc:`freezing` for standalone launchers.
 
 Plugin-generated files (for example spectrum trace CSV, IQ capture binaries, screenshots)
 are written under the same output directory. Saving a file does not automatically create a measurement artifact index:

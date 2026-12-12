@@ -1,17 +1,15 @@
 Colosseum
 =========
 
-**Pitting DUTs against requirements**
+**Pitting devices under test against requirements**
 
-Colosseum is a Python test automation framework for hardware and software testing.
+Colosseum is a Python test automation framework.
 
 This site is the **documentation hub** for Colosseum core. Install from GitHub
 Release wheels. First-party plugins publish their own
 GitHub Pages sites (linked below). Copy-out test stubs live in the
 `colosseum-library <https://github.com/tps01/colosseum-library>`__ catalog; see
 :doc:`guides/testware_library`.
-
-For suite-wide and per-test parameters, see :ref:`suite-parameter-stacking`.
 
 How Colosseum works
 -------------------
@@ -21,7 +19,8 @@ communicate with devices, collect measurements, and verify results. A script's
 ``main()`` contains the procedure. The runner initializes the framework,
 executes that procedure, records evidence, and generates a result summary.
 
-With Shared installed, a procedure can record and check a literal value::
+``colosseum-shared`` is a separate plugin you install beside core. Through
+``col.shared.*`` a procedure can record and check a literal value::
 
    import colosseum as col
 
@@ -42,32 +41,27 @@ individually or in suites. The optional **desktop runner** is the separate
 
    guides/installation
    guides/quickstart
+   guides/first_party_plugins
    guides/writing_test_scripts
 
 .. toctree::
    :maxdepth: 1
    :caption: User guide
 
-   guides/configuration
-   guides/using_parameters
    guides/measurements_verifications
    guides/running_tests
+   guides/configuration
+   guides/using_parameters
    guides/running_suites
    guides/output_artifacts
-   guides/freezing
-
-.. toctree::
-   :maxdepth: 1
-   :caption: Plugins and examples
-
-   guides/first_party_plugins
+   guides/exit_codes
    guides/testware_library
+   guides/freezing
 
 .. toctree::
    :maxdepth: 1
    :caption: Reference and troubleshooting
 
-   guides/exit_codes
    guides/glossary
    guides/platform_notes
    guides/troubleshooting

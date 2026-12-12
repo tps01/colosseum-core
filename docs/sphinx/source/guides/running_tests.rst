@@ -55,9 +55,10 @@ Argument priority (summary)
   :doc:`configuration`.
 * **Reports:** any ``--report NAME`` replaces ``[colosseum.reports]`` for the
   process.
-* **Parameters:** ``--parameters`` sets the suite-level file and overrides a
-  suite TOML ``parameters`` path. With stacking (the default), that file merges
-  onto each test entry or sibling ``parameters.toml``. See :doc:`using_parameters`.
+* **Parameters:** ``--parameters`` sets the file for this run (or, under
+  ``run-suite``, the suite-level file, overriding a suite TOML ``parameters``
+  path). With stacking (the default), that suite-level file merges onto each
+  test entry or sibling ``parameters.toml``. See :doc:`using_parameters`.
 
 .. figure:: ../_static/uml/config-priority.png
    :alt: Precedence for config, metadata, reports, and execution mode
@@ -75,18 +76,28 @@ only when those report listeners are enabled (``--report`` or
 
 During execution, before the final result is known, the active directory is named
 ``outputs/<timestamp>_<name>/``. After ``col.endex()``, the directory is renamed with
-``-pass`` or ``-fail``.
+``-pass``, ``-fail``, or ``-incomplete``.
+
+Cancellation
+~~~~~~~~~~~~
+
+During ``colosseum run`` and ``colosseum run-suite``, Ctrl+C, POSIX ``SIGTERM``,
+and desktop Stop cancel the run with result ``INCOMPLETE`` and exit code ``1``.
+Cancellation skips pending suite slots, including scripted teardown. Active
+script ``finally`` blocks and Core-managed resource cleanup can still run.
+Saved results use the ``-incomplete`` directory suffix where applicable.
+Forced termination or another interrupt during cleanup can leave partial
+artifacts. See :doc:`exit_codes`.
 
 Use ``--metadata PATH`` (or ``col.config.load_metadata``) with ``--config`` when
 both config TOML and metadata YAML are required.
 
 Use ``--no-artifacts``, ``load_config(..., no_artifacts=True)``, or
 ``COLOSSEUM_NO_ARTIFACTS=1`` for console logging and in-memory SQLite without files.
-Use this for measurement/verification procedures that do not save files.
-Plugin commands that need an output directory (screenshots, trace/IQ exports,
-host-profile or telemetry captures) raise an error in this mode; they do not
-turn into in-memory captures. For a measurement-only example see
-:doc:`writing_test_scripts` and run it with ``--no-artifacts``.
+Use this for procedures that do not save files. Plugin commands that need an
+output directory (screenshots, trace/IQ exports, host-profile or telemetry
+captures) raise an error in this mode; they do not turn into in-memory captures.
+See the utility-scripts section of :doc:`writing_test_scripts`.
 
 Pass ``-d`` or ``--debug`` to include DEBUG messages on stdout. The persisted log always
 includes DEBUG messages.
@@ -133,8 +144,13 @@ Shared path and config flags for ``colosseum run`` and ``colosseum run-suite``:
   For Windows quoted paths, see :doc:`troubleshooting`.
 - ``--show-faults`` - opt-in ``faulthandler`` crash dumps for this run
 
-``--dry-run`` cannot be combined with ``--mode`` / ``-p`` / ``-u`` or with
-``--no-artifacts``.
+``--dry-run`` cannot be combined with ``-p`` / ``--procedure``, ``-u`` /
+``--use-previous-output``, or ``--no-artifacts``.
+
+``colosseum -c namespace.function,key=val`` invokes a registered ``@command``
+without a script (then finalizes). Commas inside quoted strings or
+``[]`` / ``()`` / ``{}`` literals belong to the value. See
+:doc:`runtime_execution` for the parse rules.
 
 Examples::
 

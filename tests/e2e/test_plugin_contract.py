@@ -199,12 +199,16 @@ def test_installed_plugin_is_discovered_and_attached(
     reason="Set COLOSSEUM_FROZEN_EXECUTABLE to a real bundle with the probe plugin",
 )
 def test_real_frozen_plugin_contract(isolated_cwd, subprocess_env):
+    executable = Path(os.environ["COLOSSEUM_FROZEN_EXECUTABLE"])
+    manifest_path = executable.parent / "_internal" / "colosseum" / "plugins" / "_frozen_plugins.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    assert manifest["plugin_versions"]["colosseum-contract-probe"] == "0.0.0"
     env = dict(subprocess_env)
     env.pop("PYTHONPATH", None)
     env["CONTRACT_PROBE_CONFIG"] = str(PROBE_CONFIG)
     proc = subprocess.run(
         [
-            os.environ["COLOSSEUM_FROZEN_EXECUTABLE"],
+            str(executable),
             "run",
             str(PROBE_SMOKE),
             "--config",
@@ -220,7 +224,13 @@ def test_real_frozen_plugin_contract(isolated_cwd, subprocess_env):
     assert '"ep_names": ["contract_probe"]' in proc.stdout
     assert "CONTRACT_PROBE_OK:" in proc.stdout
     assert "CONTRACT_PROBE_REPORT_OK" in proc.stdout
-    assert next((isolated_cwd / "outputs").iterdir()).name.endswith("-pass")
+    run_dir = next((isolated_cwd / "outputs").iterdir())
+    assert run_dir.name.endswith("-pass")
+    summary = json.loads((run_dir / "summary.json").read_text(encoding="utf-8"))
+    assert summary["provenance"]["packages"]["versions"] == {
+        "colosseum-core": manifest["core_version"],
+        **manifest["plugin_versions"],
+    }
 
 
 @pytest.mark.requirement("E2E-PLG-02")

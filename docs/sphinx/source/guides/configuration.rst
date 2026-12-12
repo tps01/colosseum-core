@@ -35,10 +35,11 @@ Several rows::
 
 The dotted path is the table header. The ID field must be an integer and unique
 within that section. Missing IDs, non-integer IDs, and duplicate IDs fail the
-load. Missing required keys fail when the plugin requests that row. Plugin-row keys outside the registered spec are currently
-preserved and passed through without a core warning; plugins may consume
-extension data or validate it themselves. Do not rely on core to detect a
-misspelled plugin key. Metadata and report tables have separate validation.
+load. Missing required keys fail when the plugin requests that row
+(``require_item``). Plugin-row keys outside the registered spec are preserved
+and passed through without a core warning; plugins may consume extension data
+or validate it themselves. Do not rely on core to detect a misspelled plugin
+key. Metadata and report tables have separate validation.
 
 IDs in calls
 ------------
@@ -47,9 +48,10 @@ IDs in calls
 section: PSU 1 and DMM 1 can coexist. Select a configured ID, not a row number
 in the text file. See each plugin's configuration reference for its ID fields.
 
-A typo such as ``resouce = "COM5"`` is preserved as an unknown plugin key by
-core. It does not satisfy a plugin's required ``resource`` field. Core checks
-table shape and IDs; the plugin checks its required fields and capabilities.
+A typo such as ``resouce = "COM5"`` on a plugin field is preserved as an unknown
+plugin key by core. It does not satisfy a plugin's required ``resource`` field.
+Core checks table shape and IDs; the plugin checks its required fields and
+capabilities.
 
 Load configuration
 ------------------
@@ -113,9 +115,10 @@ Standard TOML required
 ----------------------
 
 Configuration files must be standard TOML. Colosseum does not rewrite the text
-before parsing: bare words are not quoted for you, and spellings such as
-``yes``, ``True``, or ``F`` are not converted to booleans. A file that is not
-valid TOML fails at load time with a parse error. Examples of each value type:
+before parsing: bare words are not quoted for you. A bare ``yes``, ``True``, or
+``F`` is invalid TOML and fails at load time with a parse error. A quoted
+string such as ``"yes"`` stays a string unless that field is a known boolean
+field (see ``coerce_config_bool`` below). Examples of each value type:
 
 **Strings** are quoted::
 
@@ -155,8 +158,8 @@ valid TOML fails at load time with a parse error. Examples of each value type:
 
 After parsing, ``coerce_config_bool`` converts the value of a field known to be
 boolean (for example the string ``"yes"`` or ``"no"``, or parameter
-``optional``) to ``bool``. This applies only to known boolean fields; it is not
-a general rewrite of the file.
+``optional``) to ``bool``. This applies only to those known boolean fields; it
+is not a general rewrite of the file.
 
 Suite TOML (``colosseum run-suite``) lists scripts. It is not a plugin section
 file; pass config separately with ``--config``.

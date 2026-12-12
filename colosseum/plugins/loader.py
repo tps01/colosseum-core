@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING, Protocol, cast
 
 from colosseum.logging import get_logger
 
+from ._frozen import PLUGIN_GROUP, frozen_plugins
 from .registry import PluginRegistrationError, PluginRegistry
 
 if TYPE_CHECKING:
@@ -52,6 +53,8 @@ def _dedupe_entry_points(
 
 
 def entry_points_for_group(group: str) -> list[ColosseumPluginEntryPoint]:
+    if group == PLUGIN_GROUP and (manifest := frozen_plugins()) is not None:
+        return _dedupe_entry_points(list(manifest.entry_points))
     return _dedupe_entry_points(_discovered_for_group(group))
 
 
@@ -59,7 +62,7 @@ def ensure_plugins_loaded(registry: PluginRegistry) -> None:
     if registry.loaded:
         return
 
-    eps = entry_points_for_group("colosseum.plugins")
+    eps = entry_points_for_group(PLUGIN_GROUP)
     for ep in eps:
         try:
             plugin_register = ep.load()

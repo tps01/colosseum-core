@@ -8,14 +8,12 @@ Those names have to be listed here or they are absent from the exe.
 
 from __future__ import annotations
 
-from importlib.metadata import entry_points
+import json
+from importlib.metadata import PackageNotFoundError, distributions, entry_points, version
 from importlib.util import find_spec
+from pathlib import Path
 
-try:
-    from importlib.metadata import packages_distributions
-except ImportError:  # Python 3.9
-    packages_distributions = None  # type: ignore[assignment,misc]
-
+from PyInstaller.config import CONF
 from PyInstaller.utils.hooks import (
     collect_data_files,
     collect_dynamic_libs,
@@ -32,15 +30,18 @@ def _plugin_entry_points():
     return list(discovered.get("colosseum.plugins", []))
 
 
-def _dist_name(entry_point):
+def _distribution(entry_point):
     dist = getattr(entry_point, "dist", None)
-    if dist is not None and getattr(dist, "name", None):
-        return dist.name
-    if packages_distributions is None:
-        return None
-    top_level = entry_point.value.split(":", 1)[0].split(".", 1)[0]
-    names = packages_distributions().get(top_level, [])
-    return names[0] if names else None
+    if dist is not None:
+        return dist
+    # Python 3.9 entry points may not expose their owning distribution.
+    for candidate in distributions():
+        if any(
+            ep.group == "colosseum.plugins" and ep.name == entry_point.name and ep.value == entry_point.value
+            for ep in candidate.entry_points
+        ):
+            return candidate
+    return None
 
 
 hiddenimports = []
@@ -55,8 +56,11 @@ if find_spec("colosseum_extensions") is not None:
     datas += collect_data_files("colosseum_extensions")
     datas += copy_metadata("colosseum-extensions")
 
+plugin_entries = _plugin_entry_points()
+plugin_versions = {}
+complete_inventory = True
 seen_dists = set()
-for entry_point in _plugin_entry_points():
+for entry_point in plugin_entries:
     module_name = entry_point.value.split(":", 1)[0].strip()
     package_name = module_name.split(".", 1)[0]
     # Whole package, not just the register module. This is what puts
@@ -77,9 +81,34 @@ for entry_point in _plugin_entry_points():
         # Vendor matching reads these registry files through package resources.
         datas += collect_data_files("netaddr", includes=["eui/*.idx", "eui/*.txt"])
 
-    dist_name = _dist_name(entry_point)
+    dist = _distribution(entry_point)
+    dist_name = dist.metadata.get("Name") if dist is not None else None
+    if dist_name and dist.version:
+        plugin_versions[dist_name] = dist.version
+    else:
+        complete_inventory = False
     if dist_name and dist_name not in seen_dists:
         seen_dists.add(dist_name)
-        # entry_points.txt plus METADATA. Without this, entry_points()
-        # inside the exe returns an empty colosseum.plugins group.
+        # Keep metadata available to plugins, scripts, and runtime fallback.
         datas += copy_metadata(dist_name)
+
+
+def hook(hook_api):
+    try:
+        core_version = version("colosseum-core")
+    except PackageNotFoundError:
+        core_version = None
+    if not complete_inventory or not core_version:
+        print("WARNING: hook-colosseum: incomplete plugin metadata, using runtime discovery")
+        return
+    manifest = Path(CONF["workpath"]) / "_frozen_plugins.json"
+    manifest.write_text(
+        json.dumps({
+            "schema": 1,
+            "entry_points": [[ep.name, ep.value] for ep in plugin_entries],
+            "core_version": core_version,
+            "plugin_versions": plugin_versions,
+        }),
+        encoding="utf-8",
+    )
+    hook_api.add_datas([(str(manifest), "colosseum/plugins")])

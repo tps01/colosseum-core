@@ -17,6 +17,10 @@ What gets frozen
 environment. Every distribution that exposes a ``colosseum.plugins`` entry
 point in that environment is collected into the bundle, along with colosseum
 core. Install only the plugins you want to ship before you build.
+The bundle records its plugin entry points and distribution versions at build
+time. The frozen runner uses this record for plugin registration and run
+provenance, and falls back to metadata discovery if the record is unavailable
+or invalid. Standard Python installs discover plugins from installed packages.
 If ``colosseum-extensions`` is installed, its desktop UI is also bundled and
 opening the launcher without arguments starts the UI. Rebuild existing bundles
 after installing the extension.
@@ -61,6 +65,15 @@ The same command then packs that folder into an archive next to it:
 
 Members use a ``colosseum/`` prefix, so extracting the archive recreates a
 runnable directory.
+
+Paths and bundle members
+------------------------
+
+Test scripts, suite TOML, and config stay outside the archive. Linked scripts
+follow the platform's Python behavior for sibling imports. Relative suite
+entries start beside the suite TOML. Executable ZIP bundles require regular
+files and directories. Tar bundles can include relative symlinks whose targets
+are inside the bundle. See :doc:`output_artifacts` for artifact path rules.
 
 Limits
 ------

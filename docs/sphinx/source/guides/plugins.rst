@@ -2,14 +2,17 @@ Plugins and extensions
 ======================
 
 Plugins are separate Python distributions discovered from setuptools entry points.
-The copy-ready template lives at ``examples/plugins/colosseum_template``.
-``colosseum-shared`` is a minimal first-party example (namespace only).
+The copy-ready minimal template lives at ``examples/plugins/colosseum_template``.
+First-party plugins such as ``colosseum-shared`` are full distributions with their
+own APIs; use the template when authoring a new plugin.
 
 A working plugin needs three things at minimum. Config, evidence decorators, and
 resource helpers are optional layers on top.
 
 How a run discovers plugins, records evidence, and finalizes is
-:doc:`runtime_execution`.
+:doc:`runtime_execution`. Script-author key and outcome rules are
+:doc:`measurements_verifications`. Decorator wrapper stages for authors are
+:doc:`implementing_evidence`.
 
 Overview
 --------

@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING
 from colosseum.config.parameters import _suite_parameter_paths
 from colosseum.database.manager import DatabaseManager
 from colosseum.paths import absolute_path
+from colosseum.plugins._frozen import frozen_plugins
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -61,6 +62,13 @@ def _provides_plugin(dist: Distribution) -> bool:
 
 def selected_packages() -> tuple[dict[str, str], list[str]]:
     """Return selected versions for colosseum-core plus plugin distributions."""
+    manifest = frozen_plugins()
+    if manifest is not None:
+        bundled = {"colosseum-core": manifest.core_version, **manifest.plugin_versions}
+        return dict(sorted(bundled.items(), key=lambda item: item[0].casefold())), sorted(
+            manifest.plugin_versions, key=str.casefold,
+        )
+
     versions: dict[str, str] = {}
     plugins: list[str] = []
     for dist in distributions():

@@ -4,8 +4,9 @@ Installation
 Install wheels from a **GitHub Release**, or from an offline wheelhouse built
 for your OS and Python. The recipes below do not require a package index.
 
-Python **3.9** and newer are supported for core. ``colosseum-equipment`` requires
-**3.10** or newer when you install that plugin.
+Python **3.9** and newer are supported for core. ``colosseum-equipment`` and
+``colosseum-extensions`` require **3.10** or newer when you install those
+packages.
 
 From a GitHub Release
 ---------------------
@@ -28,16 +29,18 @@ From a GitHub Release
 
       colosseum_core-<version>-py3-none-any.whl
 
-   Download compatible plugin wheels when you need them
-   (for example ``colosseum_equipment-…whl``, ``colosseum_shared-…whl``). Each
-   plugin has its own repository under
-   `tps01 <https://github.com/tps01>`__.
+   Download compatible plugin wheels when you need them. ``colosseum-shared``
+   records and checks values through ``col.shared.*`` (for example
+   ``colosseum_shared-<version>-py3-none-any.whl``). Instrument, host, messaging,
+   and GUI plugins have their own wheels. Each plugin has its own repository
+   under `tps01 <https://github.com/tps01>`__.
 
-3. Install into the active venv (paths relative to your download folder)::
+3. Install into the active venv (paths relative to your download folder;
+   ``<version>`` is the version number in the filename)::
 
       pip install colosseum_core-<version>-py3-none-any.whl
-      pip install colosseum_equipment-<version>-py3-none-any.whl   # example plugin
       pip install colosseum_shared-<version>-py3-none-any.whl
+      pip install colosseum_equipment-<version>-py3-none-any.whl   # example plugin
 
    Install every plugin you need in the **same** environment as core. Core
    discovers plugins through ``colosseum.plugins`` entry points. Plugins are

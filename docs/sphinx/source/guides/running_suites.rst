@@ -134,9 +134,13 @@ Selection and precedence:
   file, it selects the test-entry file or the test script's sibling file.
 * Setup, ``between_tests``, and teardown scripts receive only the suite-level
   file, if present; they do not load test-entry or sibling parameter files.
+  They can read suite parameters and fail through explicit checks or execution
+  errors. Automatic owed-limit ``BLOCKED`` rows are generated only for test
+  slots and for standalone ``colosseum run`` / direct-Python tests.
 * Explicitly selected missing or invalid parameter files fail the slot. An
   absent optional sibling file is simply not loaded. Tables with limit fields
-  can create owed verifications, so only configure checks the test should run.
+  can create owed verifications on test slots, so only configure checks the
+  test should run.
 
 For the parameter-file format and lookup by evidence key, see
 :doc:`using_parameters`. See ``examples/parameters/`` in the core repository
@@ -217,7 +221,7 @@ the suite-level file. CLI ``--parameters`` overrides the suite TOML path for the
 whole process.
 
 Each test script can be minimal. The runner provides an output directory through
-``get_context().output_dir``:
+``get_context().output_dir`` (the active slot folder under the suite container):
 
 **scripts/test_a.py**::
 
@@ -240,7 +244,9 @@ Each test script can be minimal. The runner provides an output directory through
            handle.write("between\n")
 
 Execution order: ``test_a`` slot, ``between`` slot, ``test_b`` slot. With
-``repeat_count = 3`` on a single test, ``between_tests`` runs between each iteration.
+``repeat_count = 3`` on a single test, ``between_tests`` runs between each
+iteration. All slots share one Python process; see **State between slots**
+below for what persists across them.
 
 Output layout
 -------------
@@ -313,8 +319,14 @@ still attempts every teardown script after a fail-fast stop.
 Soak-style suites accumulate failures across repeat iterations; the suite container
 summary and exit code reflect whether any test slot failed or ``suite_failed`` was set.
 
-``KeyboardInterrupt`` and other signals keep Python's default behavior; the suite
-runner does not turn them into ``SystemExit``.
+Cancellation (Ctrl+C, POSIX ``SIGTERM``, desktop Stop) ends the suite with
+result ``INCOMPLETE`` and exit code ``1``. Pending slots, including scripted
+teardown, are skipped. Active ``finally`` blocks and Core-managed resource
+cleanup can still run; the container uses the ``-incomplete`` suffix where
+applicable. See :doc:`exit_codes` and :doc:`running_tests`. The suite runner
+re-raises ``KeyboardInterrupt`` rather than converting it to ``SystemExit``;
+the CLI maps that interrupt to the exit code and result above
+(:doc:`runtime_execution`).
 
 State between slots
 -------------------

@@ -14,9 +14,15 @@ traceback. Pass ``--debug`` to also show DEBUG messages on the console.
 
    * - Symptom
      - Check
+   * - ``colosseum`` is not on ``PATH``
+     - Activate the virtual environment that has core installed
+       (:doc:`installation`).
    * - ``col.equipment`` (or another namespace) is unavailable
      - Install that plugin in the same interpreter as core. Run the discovery
        command below; check startup errors in ``debug.log``.
+   * - Overall result ``INCOMPLETE`` / exit 1 after Ctrl+C, ``SIGTERM``, or Stop
+     - Cancellation skipped pending work; inspect the ``-incomplete`` folder if
+       present. See :doc:`exit_codes`.
    * - VISA instrument is not detected
      - Confirm the system VISA backend, resource string, cable/network access,
        and identity/driver match. See Equipment's transport guide.
@@ -25,7 +31,7 @@ traceback. Pass ``--debug`` to also show DEBUG messages on the console.
        IDs are not measurement identity. See :doc:`measurements_verifications`.
    * - GUI element is missing
      - Check the active window/page, locator type and driver capabilities.
-       Capture the tree and screenshot; see the GUI driver/locator guide.
+       Capture the tree and screenshot; see the GUI driver/locator guides.
    * - SSH operation times out
      - Connection timeout/retries and command/collection timeout are independent.
        A timed-out command is not evidence that the remote process stopped.
@@ -45,7 +51,8 @@ Inspect installed plugins
 Run with the Python interpreter used for your tests::
 
    python -c "from importlib.metadata import entry_points; print([(ep.name, ep.value) for ep in entry_points(group='colosseum.plugins')])"
-   python -m pip show colosseum-core colosseum-equipment
+   python -m pip show colosseum-core
+   python -m pip show colosseum-equipment   # when that plugin is installed
 
 Entry points show installed plugin registrations. The namespace used in a
 script is the one the plugin registers (Equipment registers both ``equipment``
@@ -74,7 +81,8 @@ started from.
 Plugin-specific diagnostics
 ---------------------------
 
-* `Equipment transports and selection <https://tps01.github.io/colosseum-equipment/guides/transports_support.html>`__
+* `Equipment transports and selection <https://tps01.github.io/colosseum-equipment/api/autoconfig.html>`__
 * `Messaging protocol failures <https://tps01.github.io/colosseum-messaging/guides/protocol_workflows.html>`__
-* `GUI driver capabilities and locators <https://tps01.github.io/colosseum-gui/guides/drivers_locators.html>`__
+* `GUI web locators <https://tps01.github.io/colosseum-gui/api/web.html>`__
+  and `desktop locators <https://tps01.github.io/colosseum-gui/api/desktop.html>`__
 * `Host platform matrix <https://tps01.github.io/colosseum-host/readme.html#platform-capability>`__

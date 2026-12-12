@@ -14,8 +14,10 @@ Terms used in the runtime and in the user guides. See
    auto_key
       ``col.auto_key()``. Opts the current procedure into numbering omitted
       measurement and verification keys (``"1"``, ``"2"``, …) independently.
-      The first assignment logs a warning that later verifications may fail
-      if they expect a specific key.
+      Verifications always receive a numeric key when ``key=`` is omitted, even
+      without this call (with a warning). Measurements raise unless
+      ``auto_key`` was called. The first assignment logs a warning that later
+      verifications may fail if they expect a specific key.
 
    BLOCKED
       Verification status for an owed limit key that was never measured,
@@ -28,17 +30,25 @@ Terms used in the runtime and in the user guides. See
       ``colosseum run``.
 
    ConfigSectionSpec
-      Plugin-owned declaration of one TOML table: dotted path, integer id
-      field, and required/optional keys.
+      (Plugin authors.) Plugin-owned declaration of one TOML table: dotted path,
+      integer id field, and required/optional keys.
 
    ConfigStore
-      Loaded config TOML on the :term:`RuntimeContext`: raw nested dict plus
-      ID-indexed plugin sections.
+      (Plugin authors.) Loaded config TOML on the :term:`RuntimeContext`: raw
+      nested dict plus ID-indexed plugin sections.
 
    domain
       Evidence namespace string stored on each SQLite row (for example
       ``template`` or ``core``). Resolved from ``__colosseum_domain__`` or
       the registered plugin namespace.
+
+   dry run
+      ``--dry-run``. Walks each decorated command, measurement, and verification
+      without calling the body (default policy). Plain Python in ``main()`` still
+      runs. See :doc:`running_tests`.
+
+   DUT
+      Device under test. The unit the procedure exercises.
 
    endex
       ``col.endex()``. Finalizes the active run or suite slot: scores
@@ -50,13 +60,29 @@ Terms used in the runtime and in the user guides. See
 
    evidence key
       The ``key=`` argument that ties a measurement to later verifications
-      (and often to a command). Unique per ``(domain, command, key)`` unless
-      ``multi_row=True``.
+      (and often to a command). Unique per ``(domain, command, key, row_index)``
+      unless ``multi_row=True``.
 
    execution mode
       ``full`` (default), ``procedure`` (``-p``, skip verifications), or
       ``verify_only`` (``-u``, import prior measurements/commands and re-run
       verifications).
+
+   extensions
+      The ``colosseum-extensions`` package: optional desktop runner
+      (``colosseum --gui``). Distinct from the ``colosseum-gui`` automation
+      plugin and from the copy-out :term:`testware library`.
+
+   fail_fast
+      Suite TOML setting. Use ``false`` to continue after slot failures,
+      ``true`` to stop after a setup, between, or test slot failure, or
+      ``"error"`` to stop after an error in a test slot. Teardown follows
+      a fail-fast stop. See :ref:`suite-fail-fast`.
+
+   INCOMPLETE
+      Overall result when a run or suite is cancelled (Ctrl+C, ``SIGTERM``,
+      desktop Stop). Exit code is still ``1``. Output folders use the
+      ``-incomplete`` suffix where applicable.
 
    load_parameter
       ``col.load_parameter(key, field=...)``. Returns one field from the loaded
@@ -73,10 +99,10 @@ Terms used in the runtime and in the user guides. See
 
    optional
       ``optional=True`` on a command, measurement, or verification. Command and
-      verification FAIL/ERROR is recorded but does not change the aggregate
-      exit code. An optional measurement ERROR is recorded with a null value
-      and does not abort the script or change the exit code by itself. A
-      required verification of that missing value still fails the run.
+      verification FAIL/ERROR/BLOCKED is recorded but does not change the
+      aggregate exit code. An optional measurement ERROR is recorded with a
+      null value and does not abort the script or change the exit code by
+      itself. A required verification of that missing value still fails the run.
 
    parameters file
       Optional TOML whose tables are evidence keys and values are kwargs for
@@ -101,14 +127,9 @@ Terms used in the runtime and in the user guides. See
       present; plugins may also register shutdown hooks.
 
    ResultAggregator
-      In-memory list of command and verification outcomes. Required FAIL,
-      ERROR, or BLOCKED (or a marked script error) produces exit code 1.
-
-   fail_fast
-      Suite TOML setting. Use ``false`` to continue after slot failures,
-      ``true`` to stop after a setup, between, or test slot failure, or
-      ``"error"`` to stop after an error in a test slot. Teardown follows
-      a fail-fast stop. See :ref:`suite-fail-fast`.
+      (Plugin authors.) In-memory list of command and verification outcomes.
+      Required FAIL, ERROR, or BLOCKED (or a marked script error) produces exit
+      code 1.
 
    RuntimeContext
       Process-wide singleton for one run or suite: config, plugins, SQLite,
@@ -122,8 +143,12 @@ Terms used in the runtime and in the user guides. See
    suite container
       Timestamped directory that holds slot folders, the suite roll-up
       ``summary.txt`` / ``summary.json``, and one provenance snapshot in
-      ``debug.log`` and ``execution.sqlite``. Renamed ``-pass`` or ``-fail``
-      after finalize.
+      ``debug.log`` and ``execution.sqlite``. Renamed ``-pass``, ``-fail``, or
+      ``-incomplete`` after finalize.
+
+   testware library
+      The ``colosseum-library`` catalog of copy-out example test stubs. Not a
+      plugin and not installed with pip. See :doc:`testware_library`.
 
    verification
       A decorated plugin call that records PASS, FAIL, ERROR, or BLOCKED
