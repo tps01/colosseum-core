@@ -12,18 +12,20 @@ Find an API by task
    * - Control bench instruments
      - `Equipment <https://tps01.github.io/colosseum-equipment/guides/instrument_workflows.html>`__
    * - Read serial data or send SCPI
-     - `Equipment serial and SCPI <https://tps01.github.io/colosseum-equipment/guides/serial_ports.html>`__
+     - `Equipment serial <https://tps01.github.io/colosseum-equipment/api/serial.html>`__
+       and `SCPI <https://tps01.github.io/colosseum-equipment/api/scpi.html>`__
    * - Check values, files, or logs
      - `Shared <https://tps01.github.io/colosseum-shared/guides/evidence_workflows.html>`__
    * - Send HTTP requests
-     - `Messaging HTTP <https://tps01.github.io/colosseum-messaging/guides/http.html>`__
+     - `Messaging HTTP <https://tps01.github.io/colosseum-messaging/api/http.html>`__
    * - Execute SSH commands or transfer remote files
-     - `Messaging SSH <https://tps01.github.io/colosseum-messaging/guides/ssh.html>`__
-       and `file transfer <https://tps01.github.io/colosseum-messaging/guides/transfers.html>`__
+     - `Messaging SSH <https://tps01.github.io/colosseum-messaging/api/ssh.html>`__
+       and `SCP <https://tps01.github.io/colosseum-messaging/api/scp.html>`__
    * - Monitor local CPU, memory, processes, or network interfaces
      - `Host <https://tps01.github.io/colosseum-host/guides/telemetry_workflows.html>`__
    * - Automate a browser or desktop application
-     - `GUI automation <https://tps01.github.io/colosseum-gui/guides/drivers_locators.html>`__
+     - `GUI web locators <https://tps01.github.io/colosseum-gui/api/web.html>`__
+       and `desktop locators <https://tps01.github.io/colosseum-gui/api/desktop.html>`__
    * - Launch and monitor Colosseum tests
      - Install `colosseum-extensions <https://github.com/tps01/colosseum-extensions>`__, then
        ``colosseum --gui``
@@ -38,8 +40,11 @@ Release wheels; see :doc:`installation`). Core discovers them through
 ``colosseum.plugins`` entry points.
 
 Each plugin publishes workflows, configuration, and API reference. This page is the hub overview;
-each site's **Getting started** guide shows config → procedure → verification
-with ``driver = "sim"`` where possible.
+each site's **Getting started** guide shows a first procedure. Equipment, GUI,
+and Messaging provide ``driver = "sim"`` (or equivalent) for offline smoke.
+Host reads the real local machine (thresholds in config, not simulated
+telemetry). Shared has no driver and no config tables. Extensions is the
+optional desktop runner, not a procedure API.
 
 .. list-table::
    :header-rows: 1
@@ -96,9 +101,6 @@ Getting started (per plugin)
   `Getting started <https://tps01.github.io/colosseum-gui/guides/getting_started.html>`__
   ·
   `Config reference <https://tps01.github.io/colosseum-gui/config_reference.html>`__
-
-(Links resolve after each plugin's Pages build includes the guide and the
-config reference.)
 
 Example test procedures
 -----------------------

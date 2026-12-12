@@ -4,15 +4,17 @@ This directory contains current project documentation.
 
 ## Start here
 
-1. [Top-level README](../README.md) (users)
-2. [Developer guide](DEVELOPING.md) (contributors; Sphinx PDF Part 2 is
+1. [Sphinx hub](https://tps01.github.io/colosseum-core/) (users; same sources as
+   the PDF manual)
+2. [Top-level README](../README.md) (package overview and install)
+3. [Developer guide](DEVELOPING.md) (contributors; Sphinx PDF Part 2 is
    [runtime execution](sphinx/source/guides/runtime_execution.rst) and
    [plugin authoring](sphinx/source/guides/plugins.rst))
-3. [Implementation scope and known gaps](scope.md)
-4. [Sphinx manual](sphinx/README.md) (PDF primary; HTML backup)
-5. [Testing and regression](testing/README.md)
-6. [Cutting a release](releasing.md)
-7. [Examples](../examples/)
+4. [Implementation scope and known gaps](scope.md)
+5. [Sphinx manual](sphinx/README.md) (PDF primary; HTML backup; TeX for PDF)
+6. [Testing and regression](testing/README.md)
+7. [Cutting a release](releasing.md)
+8. [Examples](../examples/)
 
 Use [scope.md](scope.md), the user guides, and tests to establish intended
 behavior, then compare the implementation. `scripts/docgen/build_all.py`
@@ -26,7 +28,7 @@ of first-party plugins.
 
 | Document | Description |
 | --- | --- |
-| [../README.md](../README.md) | User-facing overview, install, quickstart |
+| [../README.md](../README.md) | Package overview and install |
 | [DEVELOPING.md](DEVELOPING.md) | Clone, editable install, tests, docgen, CI; Part 2 links to PDF Developing |
 | [sphinx/source/guides/runtime_execution.rst](sphinx/source/guides/runtime_execution.rst) | Runtime execution (PDF Part 2) |
 | [sphinx/source/guides/plugins.rst](sphinx/source/guides/plugins.rst) | Plugin authoring (PDF Part 2) |
@@ -38,8 +40,8 @@ of first-party plugins.
 
 ## Example style
 
-User-facing test scripts and guide snippets use one line per `col.*` call with
-keyword arguments inline. See [examples/](../examples/).
+User-facing test scripts and guide snippets use keyword arguments so each call
+is readable. See [examples/](../examples/).
 
 ## Public HTML hub
 

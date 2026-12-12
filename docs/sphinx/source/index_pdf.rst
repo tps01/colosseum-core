@@ -3,7 +3,7 @@
 Colosseum
 =========
 
-**Pitting DUTs against requirements**
+**Pitting devices under test against requirements**
 
 User guide for running tests and developing plugins.
 
@@ -16,19 +16,19 @@ User guide for running tests and developing plugins.
 
    guides/installation
    guides/quickstart
-   guides/running_tests
+   guides/first_party_plugins
    guides/writing_test_scripts
+   guides/measurements_verifications
+   guides/running_tests
    guides/configuration
    guides/using_parameters
    guides/running_suites
-   guides/measurements_verifications
    guides/output_artifacts
-   guides/freezing
-   guides/first_party_plugins
-   guides/testware_library
    guides/exit_codes
-   guides/platform_notes
+   guides/testware_library
    guides/troubleshooting
+   guides/platform_notes
+   guides/freezing
 
 .. raw:: latex
 

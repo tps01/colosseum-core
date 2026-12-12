@@ -1,7 +1,7 @@
 Exit codes
 ==========
 
-Colosseum uses a single-bit policy in v1:
+Colosseum exits ``0`` or ``1``:
 
 .. list-table::
    :header-rows: 1
@@ -14,7 +14,13 @@ Colosseum uses a single-bit policy in v1:
        slot failures (setup, ``between_tests``, teardown) always set
        ``suite_failed``.
    * - ``1``
-     - Otherwise (including a required command or measurement ERROR)
+     - Otherwise: a required FAIL, ERROR, or BLOCKED outcome; a required command
+       or measurement ERROR; a cancelled run (result ``INCOMPLETE``); or another
+       failure that marks the run or suite unsuccessful.
+
+Cancellation (Ctrl+C, POSIX ``SIGTERM``, desktop Stop) stores overall result
+``INCOMPLETE`` and still exits ``1``. Pending suite slots, including scripted
+teardown, are skipped. See :doc:`running_tests`.
 
 Optional verifications and optional commands (``optional=True``) are recorded and
 appear in ``summary.txt`` but do not change the exit code. An optional measurement
@@ -23,4 +29,6 @@ change the exit code by itself. A **required** measurement ERROR fails the run
 even if the script catches the exception. A required verification of a missing
 value still fails the run.
 
-Call ``col.endex()`` at the end of direct-Python tests to flush artifacts and exit with the correct code.
+Call ``col.endex()`` at the end of direct-Python tests to flush artifacts and exit
+with the correct code. The CLI finalizes the slot when ``main()`` returns even if
+the script never calls ``endex()``.

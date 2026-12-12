@@ -25,8 +25,9 @@ Recording and checking a value
 ------------------------------
 
 A measurement key identifies a recorded result. A verification uses that key to
-retrieve the measurement and compare it with its expected value. With Shared
-installed, put this evidence recording demonstration inside ``main()``::
+retrieve the measurement and compare it with its expected value. With the
+Shared plugin installed, put this evidence recording demonstration inside
+``main()``::
 
    col.shared.measure_value(key="dut_rail_v", value=3.3)
    col.shared.verify.verify_field(key="dut_rail_v", expected_val=3.3, tolerance=0.1)
@@ -38,10 +39,11 @@ See :doc:`quickstart` for complete files and the run command.
 Keys, instruments, and rows
 ---------------------------
 
-A measurement's identity is its **domain, command, key, and row index**. A
-domain identifies the plugin evidence family, and a command identifies the
-measurement function. Most measurements have row index 0. APIs that support
-``multi_row`` can record indexed series under one key.
+Do not reuse an evidence key for distinct facts. A measurement's identity is its
+**domain, command, key, and row index**. A domain identifies the plugin evidence
+family, and a command identifies the measurement function. Most measurements
+have row index 0. APIs that support ``multi_row`` can record indexed series under
+one key.
 
 Instrument IDs and channels are call arguments; they are not part of that
 identity. Two DMMs calling ``measure_voltage`` with the same key in one slot
@@ -89,21 +91,19 @@ produces ERROR. See :doc:`using_parameters` and :doc:`exit_codes`.
 An omitted or blank verification ``key=`` is not an ERROR. The decorator assigns
 the next verification auto-key (``"1"``, ``"2"``, …), logs a warning, and stores
 the row under that key — never an empty key. Prefer an explicit ``key=`` when
-pairing with a measurement. Calling ``col.auto_key()`` is still required only
-when measurements also omit ``key=``.
+pairing with a measurement. Measurements raise when ``key=`` is omitted unless
+the script called ``col.auto_key()``. Calling ``col.auto_key()`` near the start
+of ``main()`` (after ``load_config`` when the script starts the runtime) numbers
+omitted measurement and verification keys with separate counters starting at
+``"1"``. Explicit keys do not consume a number. Calling ``auto_key`` again does
+not reset counters; the next suite slot starts with auto-keying off. The first
+generated key logs a warning about later lookups.
 
-The domain string passed to ``get_measurement(domain, command, key, ...)`` must
-match the domain under which the measurement was recorded (the API module's
-``__colosseum_domain__``, or the namespace when set automatically). A mismatch
-returns ``None`` and produces a verification ERROR with
-``no measurement for key=…`` when the body returns
-``missing_measurement_result``.
-
-Measurement identity for a run is ``(domain, command, key, row_index)``. The
-decorator rejects duplicates in the same run (unless ``multi_row=True``). The
-SQLite ``measurements`` table is append-oriented without a UNIQUE constraint;
-lookups return the newest matching row when multiple rows exist (for example
-after import or direct writes).
+Numbered verification keys do not load parameter overrides; explicit keys do.
+Each omitted multi-row key gets a new number, so use an explicit shared key
+for a series. Without auto-keying, missing measurement keys raise; a missing
+verification key only logs a warning and runs the body under the assigned
+number. Commands do not receive automatic keys.
 
 Required and optional operations
 --------------------------------
@@ -146,8 +146,8 @@ has ``status='PASS'`` and the verification has ``status='FAIL', optional=1``.
 Measurements have no ``optional`` column: inspect their status and the log.
 See :doc:`output_artifacts` for queries and actual summary fields.
 
-Verification labels and automatic keys
---------------------------------------
+Verification labels
+-------------------
 
 ``description=`` supplies the summary label, WATS step name, and JUnit testcase
 name; blank or omitted descriptions fall back to ``key``.
@@ -158,16 +158,3 @@ requirement, ``summary.txt`` / ``summary.json`` and the run stdout include a
 ``Requirements:`` section. A requirement passes only when every verification that
 lists it is ``PASS`` or ``DRY`` (including optional verifications). Requirement
 status does not change the run exit code.
-
-Call ``col.auto_key()`` near the start of a CLI-managed ``main()`` for file/log
-checks that do not retrieve evidence by key. For direct Python, load config
-first. Omitted measurement and verification keys then use separate counters
-starting at ``"1"``. Explicit keys do not consume a number. Calling
-``auto_key`` again does not reset counters; the next suite slot starts with
-auto-keying off. The first generated key logs a warning about later lookups.
-
-Numbered verification keys do not load parameter overrides; explicit keys do.
-Each omitted multi-row key gets a new number, so use an explicit shared key
-for a series. Without auto-keying, missing measurement keys raise; a missing
-verification key only logs a debug warning and runs the body. Commands do not
-receive automatic keys.

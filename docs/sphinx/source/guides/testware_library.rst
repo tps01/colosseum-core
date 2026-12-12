@@ -72,8 +72,9 @@ File-driven limits (copy ``parameters.toml.example`` to ``parameters.toml``)::
    tolerance = 0.1
 
 For an inline-only variant, pass ``expected_val=3.3, tolerance=0.1`` on
-``verify_voltage`` instead. Explicit kwargs override the parameters file;
-do not pass them when the file should control acceptance.
+``verify_voltage`` instead. A field in the parameters file overrides the same
+argument on the call; omit that argument on the call when the file should
+control acceptance.
 
 Suite composition (``suites/power_acceptance.toml.example``)::
 
@@ -83,5 +84,5 @@ Suite composition (``suites/power_acceptance.toml.example``)::
        parameters = "../power/rail_voltage/parameters.toml.example" },
    ]
 
-See also :doc:`writing_test_scripts` (parameters), :doc:`running_suites`, and
+See also :doc:`using_parameters`, :doc:`running_suites`, and
 :doc:`first_party_plugins`.
