@@ -157,7 +157,12 @@ def _finalize_shutdown_and_drain(ctx: RuntimeContext, policy: FinalizePolicy) ->
     ctx.interrupted |= ctx.session.cancel_requested
     if ctx.db.is_initialized():
         ctx.db.drain()
-        if not ctx.interrupted:
+        # Owed limits apply to standalone runs and suite test slots only.
+        # Setup / between_tests / teardown may load suite parameters but do not
+        # get automatic BLOCKED rows for unmeasured limit keys.
+        if not ctx.interrupted and (
+            ctx.session.kind != "suite" or ctx.phase == "test"
+        ):
             _insert_blocked_owed_keys(ctx)
 
 

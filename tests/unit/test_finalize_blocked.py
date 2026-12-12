@@ -14,7 +14,7 @@ from colosseum.exceptions import ProceduralFault
 from colosseum.plugins.registry import register_builtin_listeners
 from colosseum.database import CommandRecord, VerificationRecord
 from colosseum.results.finalize import FinalizeRunResult, finalize_run
-from colosseum.results.finalize_policy import FinalizePolicy
+from colosseum.results.finalize_policy import FinalizePolicy, policy_for_suite_slot
 from colosseum.summary.junit import write_junit_report
 
 
@@ -251,3 +251,33 @@ def test_missing_measurement_blocked_after_unit_error(ctx) -> None:
         power_on()
     result = missing_measurement_result(key="rail")
     assert result.status == "BLOCKED"
+
+
+def test_suite_support_phase_skips_owed_limits(ctx, tmp_path: Path) -> None:
+    _attach_limits(ctx, tmp_path)
+    ctx.session.kind = "suite"
+    ctx.phase = "setup"
+    result = finalize_run(ctx, policy=policy_for_suite_slot(affects_suite_result=False))
+    assert result.exit_code == 0
+    assert [row for row in result.verifications if row.command == "owed_limit"] == []
+
+
+@pytest.mark.parametrize("phase", ["between_tests", "teardown"])
+def test_suite_non_test_phases_skip_owed_limits(ctx, tmp_path: Path, phase: str) -> None:
+    _attach_limits(ctx, tmp_path)
+    ctx.session.kind = "suite"
+    ctx.phase = phase
+    result = finalize_run(ctx, policy=policy_for_suite_slot(affects_suite_result=False))
+    assert [row for row in result.verifications if row.command == "owed_limit"] == []
+
+
+def test_suite_test_phase_inserts_owed_limits(ctx, tmp_path: Path) -> None:
+    _attach_limits(ctx, tmp_path)
+    ctx.session.kind = "suite"
+    ctx.phase = "test"
+    result = finalize_run(ctx, policy=policy_for_suite_slot(affects_suite_result=True))
+    assert result.exit_code == 1
+    blocked = [row for row in result.verifications if row.command == "owed_limit"]
+    assert len(blocked) == 1
+    assert blocked[0].status == "BLOCKED"
+    assert blocked[0].key == "rail"
