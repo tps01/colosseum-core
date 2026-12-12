@@ -359,19 +359,40 @@ def _run_script_slot(
             )
     if ctx.interrupted:
         raise KeyboardInterrupt
+    return _record_finalized_slot_failure(
+        suite,
+        ctx,
+        script,
+        phase=phase,
+        affects_suite_result=affects_suite_result,
+        stop_fail_fast=stop_fail_fast,
+    )
+
+
+def _record_finalized_slot_failure(
+    suite: SuiteDefinition,
+    ctx: RuntimeContext,
+    script: Path,
+    *,
+    phase: str,
+    affects_suite_result: bool,
+    stop_fail_fast: bool,
+) -> bool:
+    """Score finalization-only failures (BLOCKED owed keys / slot error) for fail_fast."""
     # Finalization can add BLOCKED owed keys or a slot error after the script outcome.
-    if not stop_fail_fast:
-        finalized_reason = _classify_finalized_outcome(ctx)
-        if finalized_reason is not None:
-            stop_fail_fast = _record_slot_failure(
-                suite,
-                ctx,
-                script,
-                phase=phase,
-                affects_suite_result=affects_suite_result,
-                reason=finalized_reason,
-            )
-    return stop_fail_fast
+    if stop_fail_fast:
+        return True
+    finalized_reason = _classify_finalized_outcome(ctx)
+    if finalized_reason is None:
+        return False
+    return _record_slot_failure(
+        suite,
+        ctx,
+        script,
+        phase=phase,
+        affects_suite_result=affects_suite_result,
+        reason=finalized_reason,
+    )
 
 
 def _run_phase_scripts(
