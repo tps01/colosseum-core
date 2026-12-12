@@ -11,6 +11,7 @@ from pathlib import Path
 
 import colosseum as col
 from colosseum.context import get_context
+from colosseum.plugins._frozen import frozen_plugins
 
 
 def _eps_for_group(group: str) -> list[object]:
@@ -26,6 +27,8 @@ def _eps_for_group(group: str) -> list[object]:
 
 def main() -> None:
     config = Path(os.environ["CONTRACT_PROBE_CONFIG"])
+    if getattr(sys, "frozen", False):
+        assert frozen_plugins() is not None
     col.config.load_config(str(config))
     get_context().enabled_reports = frozenset({"contract_probe"})
 

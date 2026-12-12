@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import runpy
 import stat
 import sys
@@ -30,16 +31,22 @@ def test_hook_is_packaged_as_resource() -> None:
 
 @pytest.mark.parametrize("with_messaging", [False, True])
 def test_hook_collects_netaddr_registry_data_for_messaging(
-    monkeypatch: pytest.MonkeyPatch, *, with_messaging: bool,
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, *, with_messaging: bool,
 ) -> None:
     import importlib.metadata
     import importlib.util
 
     import PyInstaller.utils.hooks as hooks
+    from PyInstaller.config import CONF
 
     plugin = SimpleNamespace(name="messaging", value="colosseum_messaging:register")
     entries = SimpleNamespace(select=lambda **_kwargs: [plugin] if with_messaging else [])
     monkeypatch.setattr(importlib.metadata, "entry_points", lambda: entries)
+    legacy_ep = SimpleNamespace(group="colosseum.plugins", name=plugin.name, value=plugin.value)
+    dist = SimpleNamespace(entry_points=[legacy_ep], metadata={"Name": "colosseum-messaging"}, version="1.2")
+    monkeypatch.setattr(importlib.metadata, "distributions", lambda: [dist])
+    monkeypatch.setattr(importlib.metadata, "version", lambda _name: "3.0")
+    monkeypatch.setitem(CONF, "workpath", str(tmp_path))
     monkeypatch.setattr(importlib.util, "find_spec", lambda name: object() if name == "netaddr" else None)
     monkeypatch.setattr(hooks, "collect_submodules", lambda _name: [])
     monkeypatch.setattr(hooks, "collect_dynamic_libs", lambda _name: [])
@@ -52,10 +59,20 @@ def test_hook_collects_netaddr_registry_data_for_messaging(
 
     monkeypatch.setattr(hooks, "collect_data_files", collect)
     hook = resources.files("colosseum").joinpath("hooks", "hook-colosseum.py")
+    manifest_data = []
     with resources.as_file(hook) as path:
-        runpy.run_path(str(path))
+        namespace = runpy.run_path(str(path))
+        namespace["hook"](SimpleNamespace(add_datas=manifest_data.extend))
     registry_calls = [kwargs for name, kwargs in calls if name == "netaddr"]
     assert registry_calls == ([{"includes": ["eui/*.idx", "eui/*.txt"]}] if with_messaging else [])
+    manifest = tmp_path / "_frozen_plugins.json"
+    assert manifest_data == [(str(manifest), "colosseum/plugins")]
+    assert json.loads(manifest.read_text(encoding="utf-8")) == {
+        "schema": 1,
+        "entry_points": [[plugin.name, plugin.value]] if with_messaging else [],
+        "core_version": "3.0",
+        "plugin_versions": {"colosseum-messaging": "1.2"} if with_messaging else {},
+    }
 
 
 def test_plugin_package_path_roots_dedupes_and_skips_missing(
