@@ -2,29 +2,11 @@ Writing test scripts
 ====================
 
 Colosseum test cases are ordinary Python scripts. Installed plugins expose APIs
-as ``col.<namespace>.*``. This chapter walks through a complete script with matching
-config TOML and metadata YAML. The template plugin below is a developer example,
-not a separately published package. From the core repository, install it with
-``python -m pip install -e examples/plugins/colosseum_template``. For a first test
-using a released plugin, follow :doc:`quickstart`.
-
-Recommended project layout
---------------------------
-
-Organize files so suite paths stay relative to the suite file::
-
-   my_project/
-     config/
-       config.toml
-       metadata.yaml
-     scripts/
-       my_test.py
-     suites/
-       smoke.toml
-
-Suite script paths are relative to the suite TOML file (for example
-``../scripts/my_test.py``). Config and metadata paths are passed on the CLI or
-loaded from your script.
+as ``col.<namespace>.*``. This chapter continues the Shared quickstart: the same
+``main()`` shape under the CLI and under direct ``python``, with optional config
+and metadata. For a first runnable example, follow :doc:`quickstart`. The
+unpublished ``colosseum-template`` plugin is a plugin-author walkthrough; see
+:doc:`plugins`.
 
 Script anatomy
 --------------
@@ -38,10 +20,9 @@ Every test script follows the same shape:
 1. ``import colosseum as col``
 2. Load config (and optional metadata) before calling plugin APIs when running
    with ``python my_test.py``. The CLI loads ``--config`` and ``--metadata`` for you.
-3. Call plugin APIs in ``main()`` (one ``col.*`` call per line, keyword arguments inline).
-   Decorated APIs use keyword arguments so scripts stay readable to people less
-   familiar with Python: values such as ``expected_val=5``, ``units="V"``, and
-   ``tolerance=0.5`` make the test intent obvious on inspection.
+3. Call plugin APIs in ``main()`` with keyword arguments so values such as
+   ``expected_val=5``, ``units="V"``, and ``tolerance=0.5`` make the test intent
+   obvious on inspection.
 4. Call ``col.endex()`` when running with ``python my_test.py``. The CLI finalizes the
    slot automatically when ``main()`` returns.
 
@@ -50,9 +31,8 @@ CLI skeleton (``colosseum run`` loads config and metadata from flags)::
    import colosseum as col
 
    def main() -> None:
-       col.template.arm_device(device_id=1)
-       col.template.measure_widget_count(device_id=1, key="widgets")
-       col.template.verify_widget_count(key="widgets", expected_val=10.0, tolerance=0.0)
+       col.shared.measure_value(key="voltage", value=3.3)
+       col.shared.verify.verify_field(key="voltage", expected_val=3.3, tolerance=0.1)
 
 Omit ``load_config`` / ``load_metadata`` under the CLI: ``-g`` and ``-m`` pin
 those values. A leftover script ``load_config`` / ``load_metadata`` is ignored
@@ -63,22 +43,14 @@ Direct-Python skeleton (script loads config and calls ``endex()``)::
    import colosseum as col
 
    def main() -> None:
-       col.config.load_config("config/config.toml")
-       col.config.load_metadata("config/metadata.yaml")  # optional
-       col.template.arm_device(device_id=1)
-       col.template.measure_widget_count(device_id=1, key="widgets")
-       col.template.verify_widget_count(key="widgets", expected_val=10.0, tolerance=0.0)
+       col.config.load_config("config.toml")
+       col.config.load_metadata("metadata.yaml")  # optional
+       col.shared.measure_value(key="voltage", value=3.3)
+       col.shared.verify.verify_field(key="voltage", expected_val=3.3, tolerance=0.1)
 
    if __name__ == "__main__":
        main()
        col.endex()
-
-File and log checks that do not look evidence up by key can omit ``key=`` on
-``@verification`` calls; the decorator warns in ``debug.log`` and still runs
-the body. Call ``col.auto_key()`` at the top of ``main()`` (after
-``load_config`` when the script starts the runtime) when omitted measurement
-or verification keys should be numbered ``"1"``, ``"2"``, and so on instead.
-See :doc:`measurements_verifications`.
 
 When you run through the CLI, the runner does not execute the script's
 ``if __name__ == "__main__"`` block. It calls ``main()`` and finalizes the slot
@@ -96,28 +68,37 @@ resolve them yourself.
 Direct ``python script.py`` needs ``load_config`` (or equivalent) before
 decorators / ``endex``.
 
+Recommended project layout
+--------------------------
+
+Organize files so suite paths stay relative to the suite file::
+
+   my_project/
+     config/
+       config.toml
+       metadata.yaml
+     scripts/
+       my_test.py
+     suites/
+       smoke.toml
+
+Suite script paths are relative to the suite TOML file (for example
+``../scripts/my_test.py``). Config and metadata paths are passed on the CLI or
+loaded from your script. See :doc:`running_suites` for suite shape.
+
 Configuration
 -------------
 
 Config TOML describes plugin-owned rows (instruments, hosts, UI targets,
-services, and whatever else installed plugins register).
-Load it before any ``col.*`` API call::
+services, and whatever else installed plugins register). Under the CLI, pass
+``--config config.toml``. For direct ``python my_test.py``, call
+``col.config.load_config`` before any ``col.*`` API::
 
    col.config.load_config("config.toml")
 
-or pass ``--config config.toml`` to ``colosseum run``.
-
-The example below uses the ``colosseum_template`` plugin (namespace ``template``).
-A ``[template.device]`` table matches that plugin's ``ConfigSectionSpec``:
-
-**config.toml**::
-
-   [template.device]
-   device_id = 1
-   serial = "TEMPLATE-001"
-   # label = "optional field"
-
-See :doc:`configuration` for section rules, multiple rows, and reading rows from code.
+Shared needs no device rows; a comment-only file is enough for the quickstart.
+See :doc:`configuration` for section rules, multiple rows, pinning, and reading
+rows from code.
 
 Parameters (optional)
 ---------------------
@@ -155,39 +136,6 @@ YAML overrides the TOML table when both are present.
 Optional keys such as ``process_name``, ``report_text``, ``seq_version``,
 ``batch_serial``, ``fixture_id``, ``comment``, ``misc_infos``, and ``sub_units`` may
 enrich the report. Existing metadata files without these keys continue to work.
-
-Full worked example
--------------------
-
-The files below describe one test run.
-
-**scripts/my_test.py** (CLI variant)::
-
-   import colosseum as col
-
-   def main() -> None:
-       col.template.arm_device(device_id=1)
-       col.template.measure_widget_count(device_id=1, key="widgets")
-       col.template.verify_widget_count(
-           key="widgets", expected_val=10.0, tolerance=0.0
-       )
-
-**config/config.toml**::
-
-   [template.device]
-   device_id = 1
-   serial = "TEMPLATE-001"
-
-**config/metadata.yaml**::
-
-   test_metadata:
-     location: TBD_PHYSICAL_LOCATION
-     process_code: "1234"
-     revision: "1.2.3"
-     serial_number: "123"
-     test_intent: Acceptance
-     user_name: USERNAME
-     uut: PARTNUMBER
 
 Running the script
 ------------------

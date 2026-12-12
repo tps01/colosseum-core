@@ -62,6 +62,15 @@ The same command then packs that folder into an archive next to it:
 Members use a ``colosseum/`` prefix, so extracting the archive recreates a
 runnable directory.
 
+Paths and bundle members
+------------------------
+
+Test scripts, suite TOML, and config stay outside the archive. Linked scripts
+follow the platform's Python behavior for sibling imports. Relative suite
+entries start beside the suite TOML. Executable ZIP bundles require regular
+files and directories. Tar bundles can include relative symlinks whose targets
+are inside the bundle. See :doc:`output_artifacts` for artifact path rules.
+
 Limits
 ------
 

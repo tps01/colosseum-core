@@ -80,7 +80,11 @@ Retrieve the source measurement with
 The domain and command must match the stored identity. A mismatch returns
 ``None``; an ERROR measurement can instead have a row with a null value.
 Check both conditions before comparing. Instrument IDs and channels are not
-lookup identity fields.
+lookup identity fields. Measurement identity for a run is
+``(domain, command, key, row_index)``. The decorator rejects duplicates in the
+same run (unless ``multi_row=True``). The SQLite ``measurements`` table is
+append-oriented without a UNIQUE constraint; lookups return the newest matching
+row when multiple rows exist (for example after import or direct writes).
 
 Return the measured value for the decorator to compare against limit kwargs:
 ``expected_val`` or ``expected_result`` with optional ``tolerance``, or the

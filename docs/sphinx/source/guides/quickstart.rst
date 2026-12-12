@@ -4,12 +4,14 @@ Quickstart
 Run a first test without hardware. This **evidence recording demonstration**
 records a literal voltage and verifies it; it does not read an instrument.
 
-1. Install core and Shared
---------------------------
+1. Install core and the Shared plugin
+-------------------------------------
 
-Download the compatible core and Shared wheels from their GitHub Releases
-(see :doc:`installation`). Install both in the same virtual environment,
-substituting the downloaded filenames::
+``colosseum-shared`` is a separate plugin you install beside core. Through
+``col.shared.*`` a script records and checks values. Download the compatible
+core and Shared wheels from their GitHub Releases (see :doc:`installation`).
+Install both in the same virtual environment. ``<version>`` is the version
+number in each filename::
 
    python -m pip install ./colosseum_core-<version>-py3-none-any.whl
    python -m pip install ./colosseum_shared-<version>-py3-none-any.whl
@@ -37,8 +39,8 @@ Save **config.toml** containing only this comment::
 
    # Shared literal measurements need no device configuration.
 
-A comment-only TOML file is valid. It gives the runner a config path without
-introducing instrument or report settings.
+A comment-only TOML file is valid. The runner needs a config path; Shared adds
+no instrument or report settings, so an empty file is enough.
 
 4. Run and inspect the result
 -----------------------------

@@ -103,8 +103,9 @@ still need).
    optional :term:`ConfigSectionSpec` rows (dotted TOML path plus integer id
    field), and optional shutdown hooks.
 3. **Normalizes TOML**: each registered section becomes ``{id: row}``.
-   Duplicate ids or missing required keys are ``ConfigError`` (process exits 1,
-   no run folder).
+   Duplicate, missing, or non-integer ids are ``ConfigError`` (process exits 1,
+   no run folder). Missing required keys fail later when the plugin calls
+   ``require_item``.
 4. Stores the :term:`ConfigStore` on the context.
 
 After this, ``col.template.measure_widget_count`` works because
@@ -306,6 +307,8 @@ aggregator, writes artifacts, and raises ``SystemExit`` with 0 or 1.
    Commit the finalized SQLite snapshot and result metadata together, then render
    ``summary.txt`` and ``summary.json`` from that conclusion and call enabled
    report listeners once. See :doc:`output_artifacts` for the stored format.
+   Ctrl+C, ``SIGTERM``, and desktop Stop raise ``KeyboardInterrupt``; the CLI
+   maps that to exit code ``1`` and result ``INCOMPLETE``.
 
 Exit is only 0 or 1. Optional verification failures stay 0. A required
 verification against a missing measurement is ERROR (or BLOCKED after a unit
@@ -343,7 +346,7 @@ Suite variant
 1. Parse suite TOML: ``name``, ``setup[]``, ``tests[]`` (optional
    ``repeat_count`` / ``repeat_for``), optional ``cycle_count`` / ``cycle_for``
    (repeat the whole test list), ``between_tests[]``, ``teardown[]``,
-   ``fail_fast``. Suites that still set ``rip_cord`` raise at load time.
+   ``fail_fast``. The removed ``rip_cord`` key raises at load time if present.
 2. Allocate a :term:`suite container` directory. Write provenance once to the
    container ``debug.log`` and ``execution.sqlite``. Console logging at this
    level does not include that snapshot.
@@ -355,13 +358,17 @@ Suite variant
    enabled report listeners). Setup, between, and teardown do not; they get
    ``debug.log`` and ``execution.sqlite`` only.
 6. ``fail_fast=true``: after a failing setup, between, or test slot, skip
-   remaining non-teardown work, always run every teardown script, and set
-   session ``suite_failed``. A teardown failure under fail_fast also sets
-   ``suite_failed`` but does not stop later teardown scripts.
+   remaining non-teardown work and always run every teardown script. Supporting
+   slot failures always set session ``suite_failed``, with or without
+   ``fail_fast``. A teardown failure under fail_fast also sets
+   ``suite_failed`` but does not stop later teardown scripts. The suite runner
+   re-raises ``KeyboardInterrupt``; the CLI maps it to exit ``1`` /
+   ``INCOMPLETE``.
 7. After all slots: ``finalize_suite`` - plugin shutdown once, write container
-   summaries, rename the container ``-pass`` / ``-fail``. Suite exit is 1 if
-   any test slot failed or ``suite_failed`` is set. Each earlier slot finalize
-   already closed ``resource_cache``; only shutdown hooks wait until this step.
+   summaries, rename the container ``-pass`` / ``-fail`` / ``-incomplete``.
+   Suite exit is 1 if any test slot failed or ``suite_failed`` is set. Each
+   earlier slot finalize already closed ``resource_cache``; only shutdown hooks
+   wait until this step.
 
 See :doc:`running_suites` for TOML shape and operator flags.
 
@@ -408,7 +415,7 @@ End-to-end picture
         + ResultAggregator
            |
            v
-     endex() --> score --> shutdown --> rename -pass/-fail
+     endex() --> score --> shutdown --> rename -pass/-fail/-incomplete
               --> summaries --> SystemExit(0|1)
 
 Core's job is that vertical spine. Instrument I/O, transports, and host checks
