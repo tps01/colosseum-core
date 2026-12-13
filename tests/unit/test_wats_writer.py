@@ -138,6 +138,139 @@ def test_string_verification_emits_et_svt(unit_runtime_context) -> None:
     assert step["stringMeas"][0]["value"] == "ABC"
 
 
+def test_long_string_measurement_clips_value_and_limit(unit_runtime_context) -> None:
+    ctx = _ctx(unit_runtime_context)
+    long_text = "A" * 121
+    verifications = [
+        VerificationRecord(
+            domain="t",
+            command="verify_label",
+            key="ver_s",
+            expected=long_text,
+            actual=long_text,
+            status="PASS",
+        ),
+    ]
+    payload = build_wats_report(ctx, ResultAggregator(), verifications)
+    step = payload["root"]["steps"][0]
+    meas = step["stringMeas"][0]
+    assert step["status"] == "P"
+    assert meas["status"] == "P"
+    assert meas["value"] == "A" * 100
+    assert meas["limit"] == "A" * 100
+    assert len(meas["value"]) == 100
+    assert len(meas["limit"]) == 100
+    assert long_text in step["reportText"]
+    assert step["reportText"].count(long_text) == 2
+
+
+def test_long_log_only_string_clips_value_keeps_null_limit(unit_runtime_context) -> None:
+    ctx = _ctx(unit_runtime_context)
+    long_text = "B" * 121
+    verifications = [
+        VerificationRecord(
+            domain="t",
+            command="log_label",
+            key="ver_log",
+            expected=None,
+            actual=long_text,
+            status="PASS",
+        ),
+    ]
+    payload = build_wats_report(ctx, ResultAggregator(), verifications)
+    step = payload["root"]["steps"][0]
+    meas = step["stringMeas"][0]
+    assert meas["compOp"] == "Log"
+    assert meas["value"] == "B" * 100
+    assert meas["limit"] is None
+    assert long_text in step["reportText"]
+
+
+def test_long_step_name_and_tsguid_clip(unit_runtime_context) -> None:
+    ctx = _ctx(unit_runtime_context)
+    long_name = "N" * 101
+    long_key = "K" * 31
+    verifications = [
+        VerificationRecord(
+            domain="t",
+            command="verify_x",
+            key=long_key,
+            description=long_name,
+            expected=1.0,
+            actual=1.0,
+            status="PASS",
+        ),
+    ]
+    payload = build_wats_report(ctx, ResultAggregator(), verifications)
+    step = payload["root"]["steps"][0]
+    assert step["name"] == "N" * 100
+    assert step["tsGuid"] == "K" * 30
+    assert long_name in step["reportText"]
+    assert long_key in step["reportText"]
+
+
+def test_long_header_fields_clip_into_root_report_text(unit_runtime_context) -> None:
+    long_pn = "P" * 51
+    long_version = "V" * 31
+    long_comment = "C" * 1001
+    long_misc_desc = "D" * 51
+    long_part_type = "T" * 51
+    ctx = _ctx(
+        unit_runtime_context,
+        metadata={
+            "uut": long_pn,
+            "revision": "1.2.3",
+            "serial_number": "123",
+            "process_code": "1234",
+            "location": "TBD",
+            "test_intent": "Acceptance",
+            "user_name": "USERNAME",
+            "seq_version": long_version,
+            "comment": long_comment,
+            "misc_infos": [{"description": long_misc_desc, "text": "ok", "numeric": None}],
+            "sub_units": [{"partType": long_part_type, "pn": "SUB-1", "rev": "A", "sn": "SN-1"}],
+        },
+    )
+    payload = build_wats_report(ctx, ResultAggregator(), [])
+    assert payload["pn"] == "P" * 50
+    assert payload["root"]["seqCall"]["version"] == "V" * 30
+    assert payload["uut"]["comment"] == "C" * 1000
+    assert payload["miscInfos"][-1]["description"] == "D" * 50
+    assert payload["subUnits"][0]["partType"] == "T" * 50
+    root_text = payload["root"]["reportText"]
+    assert long_pn in root_text
+    assert long_version in root_text
+    assert long_comment in root_text
+    assert long_misc_desc in root_text
+    assert long_part_type in root_text
+    assert len(root_text) <= 5000
+
+
+def test_strings_at_limit_unchanged(unit_runtime_context) -> None:
+    ctx = _ctx(unit_runtime_context)
+    exact_value = "X" * 100
+    exact_name = "Y" * 100
+    exact_key = "Z" * 30
+    verifications = [
+        VerificationRecord(
+            domain="t",
+            command="verify_label",
+            key=exact_key,
+            description=exact_name,
+            expected=exact_value,
+            actual=exact_value,
+            status="PASS",
+        ),
+    ]
+    payload = build_wats_report(ctx, ResultAggregator(), verifications)
+    step = payload["root"]["steps"][0]
+    assert step["name"] == exact_name
+    assert step["tsGuid"] == exact_key
+    assert step["stringMeas"][0]["value"] == exact_value
+    assert step["stringMeas"][0]["limit"] == exact_value
+    assert "reportText" not in step
+
+
 def test_compare_ops_le_eq_log(unit_runtime_context) -> None:
     ctx = _ctx(unit_runtime_context)
     verifications = [
