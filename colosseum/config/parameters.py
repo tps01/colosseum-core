@@ -191,16 +191,6 @@ def attach_parameters(ctx: RuntimeContext, path: Path | None, *, required: bool 
     _attach_parameter_sources(ctx, [resolved] if resolved is not None else [])
 
 
-def attach_stacked_parameters(
-    ctx: RuntimeContext,
-    *,
-    suite_path: Path | None,
-    test_path: Path | None,
-) -> None:
-    """Replace whole test tables with suite tables and retain both source identities."""
-    _attach_parameter_sources(ctx, [path for path in (test_path, suite_path) if path is not None])
-
-
 def load_parameter(key: str, *, field: str) -> Any:  # noqa: ANN401
     """Return one field from the loaded parameters file.
 
