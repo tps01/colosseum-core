@@ -114,7 +114,7 @@ def test_suite_error_and_teardown_failed_force_fail() -> None:
 
     agg2 = ResultAggregator()
     _record(agg2, "PASS")
-    agg2.mark_teardown_failed()
+    agg2.teardown_failed = True
     assert agg2.teardown_failed is True
     assert agg2.overall_pass() is False
     assert agg2.exit_code() == 1

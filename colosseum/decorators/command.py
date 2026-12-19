@@ -15,6 +15,7 @@ from colosseum.database import CommandRow
 from colosseum.exceptions import ProceduralFault
 
 from ._common import (
+    _should_skip,
     bind_dry_run_policy,
     forwarded_kwargs,
     merge_call_parameters,
@@ -22,7 +23,6 @@ from ._common import (
     publish_optional_parameter,
     resolve_command,
     resolve_domain,
-    should_skip_command,
 )
 from ._kernel import log_evidence, log_evidence_error, record_error_event, short_repr
 from ._pipeline import EarlyReturn, Identity, PreparedCall, run_decorated_call
@@ -65,7 +65,7 @@ class _CommandBinding:
     wrapper_keywords: frozenset[str]
 
     def should_skip(self, ctx: RuntimeContext) -> bool:
-        return should_skip_command(ctx)
+        return _should_skip(ctx, self.kind)
 
     def resolve_identity(self, ctx: RuntimeContext, kwargs: dict[str, Any]) -> Identity:
         del ctx

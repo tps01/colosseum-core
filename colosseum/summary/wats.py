@@ -52,9 +52,6 @@ class _ClipEvent:
 class _ClipLog:
     events: list[_ClipEvent] = field(default_factory=list)
 
-    def record(self, event: _ClipEvent) -> None:
-        self.events.append(event)
-
     def extend(self, events: list[_ClipEvent]) -> None:
         self.events.extend(events)
 
@@ -260,7 +257,7 @@ def _overall_wats_result(
 ) -> str:
     if aggregator.suite_error or aggregator.teardown_failed:
         return "E"
-    if aggregator.has_required_procedural_command_error():
+    if aggregator.required_command_errors(cause="procedural"):
         return "E"
     if any(not row.optional and row.status == "ERROR" for row in verifications):
         return "E"

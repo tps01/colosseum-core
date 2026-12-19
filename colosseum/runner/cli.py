@@ -512,10 +512,7 @@ def main(argv: list[str] | None = None) -> None:
         for stream in (sys.stdout, sys.stderr):
             if hasattr(stream, "reconfigure"):
                 stream.reconfigure(line_buffering=True, write_through=True)
-    try:
-        sys.exit(run_cli(argv))
-    except SystemExit as exc:
-        raise exc
+    sys.exit(run_cli(argv))
 
 
 if __name__ == "__main__":

@@ -14,6 +14,7 @@ from colosseum.config.parameters import (
 from colosseum.database import VerificationRow
 
 from ._common import (
+    _should_skip,
     bind_dry_run_policy,
     forwarded_kwargs,
     merge_call_parameters,
@@ -24,7 +25,6 @@ from ._common import (
     resolve_auto_key,
     resolve_command,
     resolve_domain,
-    should_skip_verification,
 )
 from ._kernel import log_evidence, log_evidence_error
 from ._pipeline import EarlyReturn, Identity, PreparedCall, run_decorated_call
@@ -134,7 +134,7 @@ class _VerificationBinding:
     wrapper_keywords: frozenset[str]
 
     def should_skip(self, ctx: RuntimeContext) -> bool:
-        return should_skip_verification(ctx)
+        return _should_skip(ctx, self.kind)
 
     def resolve_identity(self, ctx: RuntimeContext, kwargs: dict[str, Any]) -> Identity:
         key, injected = resolve_auto_key(
