@@ -129,9 +129,6 @@ each slot.
   (script, config, metadata, parameters, and, for a suite, the suite file and
   its setup, test, between, and teardown scripts).
 
-Provenance is intentionally lean: it does not record every installed copy of a
-package or any git repository state.
-
 ``debug.log`` appends one ``Provenance:`` line per section. The ``provenance``
 table stores the same three sections as JSON. ``--no-artifacts`` skips the log
 file and the writable-directory check; a single run still stores the snapshot
@@ -293,5 +290,4 @@ Use ``col.database.read_verifications`` for inspection only; do not use read hel
 decide pass/fail (use ``col.endex()``). The optional
 `colosseum-extensions <https://github.com/tps01/colosseum-extensions>`__ desktop runner
 (``colosseum --gui``) browses completed runs through ``summary.json`` and
-``debug.log``. It does not provide a SQLite measurement, verification, or
-event-table browser.
+``debug.log``.
