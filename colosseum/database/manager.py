@@ -292,8 +292,8 @@ class DatabaseManager:
         self._readonly = False
         self._db_path = Path(db_path)
         self._conn = sqlite3.connect(str(db_path), check_same_thread=False)
-        self._conn.executescript(SCHEMA_SQL)
-        self._conn.commit()
+        # One transaction: each autocommitted CREATE is its own disk sync (slow on Windows).
+        self._conn.executescript(f"BEGIN;\n{SCHEMA_SQL}\nCOMMIT;")
         self._start_write_queue()
 
     def open_readonly(self, db_path: Path) -> None:
