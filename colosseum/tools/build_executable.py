@@ -48,7 +48,9 @@ def _plugin_package_path_roots() -> list[str]:
     Setuptools editable installs register a meta path finder instead of putting
     the package on ``sys.path``. PyInstaller's analysis does not consult that
     finder, so plugin modules are missing from the bundle unless their parent
-    directories are passed via ``--paths``.
+    directories are passed via ``--paths``. Roots already on ``sys.path`` (such
+    as site-packages) are skipped: PyInstaller searches them anyway and rejects
+    site-packages in ``--paths`` from version 7.
     """
     try:
         from PyInstaller.utils.hooks import get_package_paths
@@ -56,7 +58,7 @@ def _plugin_package_path_roots() -> list[str]:
         return []
 
     roots: list[str] = []
-    seen: set[str] = set()
+    seen = {_path_key(entry) for entry in sys.path}
     packages = [
         entry_point.value.split(":", 1)[0].strip().split(".", 1)[0]
         for entry_point in _discovered_for_group("colosseum.plugins")
@@ -69,12 +71,16 @@ def _plugin_package_path_roots() -> list[str]:
             continue
         if not base:
             continue
-        normalized = str(Path(base))
-        if normalized in seen:
+        key = _path_key(base)
+        if key in seen:
             continue
-        seen.add(normalized)
-        roots.append(normalized)
+        seen.add(key)
+        roots.append(str(Path(base)))
     return roots
+
+
+def _path_key(path: str) -> str:
+    return os.path.normcase(os.path.realpath(path))
 
 
 def _raise_walk_error(error: OSError) -> None:

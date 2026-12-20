@@ -114,6 +114,41 @@ def test_plugin_package_path_roots_dedupes_and_skips_missing(
     assert _plugin_package_path_roots() == [str(root_a), str(root_b), str(extensions_root)]
 
 
+def test_plugin_package_path_roots_skips_roots_on_sys_path(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    import PyInstaller.utils.hooks as hooks_mod
+
+    site_packages = tmp_path / "site-packages"
+    editable_root = tmp_path / "plugin_src"
+    site_packages.mkdir()
+    editable_root.mkdir()
+    listed = str(site_packages).upper() if sys.platform == "win32" else str(site_packages)
+    monkeypatch.setattr(sys, "path", [listed])
+    monkeypatch.setattr(
+        build_executable_mod,
+        "_discovered_for_group",
+        lambda _group: [
+            SimpleNamespace(value="installed_plugin:register"),
+            SimpleNamespace(value="editable_plugin:register"),
+        ],
+    )
+    mapping = {
+        "installed_plugin": (str(site_packages), str(site_packages / "installed_plugin")),
+        "editable_plugin": (str(editable_root), str(editable_root / "editable_plugin")),
+    }
+
+    def fake_get_package_paths(name: str) -> tuple[str, str]:
+        if name not in mapping:
+            raise ValueError(name)
+        return mapping[name]
+
+    monkeypatch.setattr(hooks_mod, "get_package_paths", fake_get_package_paths)
+
+    assert _plugin_package_path_roots() == [str(editable_root)]
+
+
 def _fake_app_dir(tmp_path: Path) -> Path:
     app_dir = tmp_path / "colosseum"
     app_dir.mkdir()
