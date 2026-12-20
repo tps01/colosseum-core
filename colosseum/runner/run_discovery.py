@@ -70,7 +70,7 @@ def _matches_logical_name(dir_name: str, logical_name: str) -> bool:
     sanitized = sanitize_logical_name(logical_name)
     if dir_name.endswith(f"_{sanitized}"):
         return True
-    pattern = rf"^.*_{re.escape(sanitized)}(?:_\d+)?(?:-(?:pass|fail)(?:_\d+)?)?$"
+    pattern = rf"^.*_{re.escape(sanitized)}(?:_\d+)?(?:-(?:pass|fail|incomplete)(?:_\d+)?)?$"
     return bool(re.match(pattern, dir_name))
 
 
