@@ -422,38 +422,34 @@ def _run_with_interrupt_handlers(action: Callable[[], int], previous: RuntimeCon
                 signal.signal(sig, handler)
 
 
-def _hide_owned_windows_console() -> None:
+def _detach_owned_windows_console() -> None:
+    """Close the console a double-clicked launcher owns; leave a shared terminal alone."""
     if sys.platform == "win32":
         import ctypes
         from ctypes import wintypes
 
         kernel = ctypes.WinDLL("kernel32")
-        user = ctypes.WinDLL("user32")
         kernel.GetConsoleProcessList.argtypes = [ctypes.POINTER(wintypes.DWORD), wintypes.DWORD]
         kernel.GetConsoleProcessList.restype = wintypes.DWORD
-        kernel.GetConsoleWindow.restype = wintypes.HWND
-        user.IsWindowVisible.argtypes = [wintypes.HWND]
-        user.IsWindowVisible.restype = wintypes.BOOL
-        user.ShowWindow.argtypes = [wintypes.HWND, ctypes.c_int]
-        user.ShowWindow.restype = wintypes.BOOL
-
         process_id = wintypes.DWORD()
         count = kernel.GetConsoleProcessList(ctypes.byref(process_id), 1)
         if count != 1 or process_id.value != os.getpid():
             return
-        window = kernel.GetConsoleWindow()
-        if window and user.IsWindowVisible(window):
-            user.ShowWindow(window, 0)  # SW_HIDE
+        for name in ("stdout", "stderr"):
+            stream = getattr(sys, name)
+            if stream is not None and stream.isatty():
+                setattr(sys, name, Path(os.devnull).open("w"))  # noqa: SIM115
+        kernel.FreeConsole()
 
 
-def _frozen_gui() -> int | None:
+def _launch_gui() -> int | None:
     try:
         gui_main = import_module("colosseum_extensions.ui.app").main
     except ModuleNotFoundError as exc:
         if exc.name not in {"colosseum_extensions", "colosseum_extensions.ui", "colosseum_extensions.ui.app"}:
             raise
         return None
-    _hide_owned_windows_console()
+    _detach_owned_windows_console()
     return int(gui_main())
 
 
@@ -462,18 +458,14 @@ def run_cli(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     if args.gui:
-        try:
-            gui_main = import_module("colosseum_extensions.ui.app").main
-        except ModuleNotFoundError as exc:
-            if exc.name not in {"colosseum_extensions", "colosseum_extensions.ui", "colosseum_extensions.ui.app"}:
-                raise
+        result = _launch_gui()
+        if result is None:
             print("The desktop UI is not installed. Install colosseum-extensions to use --gui.", file=sys.stderr)
             return 1
-        return int(gui_main())
-
+        return result
     if args.command is None:
         if getattr(sys, "frozen", False) and not (argv if argv is not None else sys.argv[1:]):
-            result = _frozen_gui()
+            result = _launch_gui()
             if result is not None:
                 return result
         _print_help(parser)

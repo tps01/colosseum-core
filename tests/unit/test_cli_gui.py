@@ -68,31 +68,51 @@ def test_run_cli_without_subcommand_prints_help() -> None:
 
 def test_frozen_no_arguments_launches_ui(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(sys, "frozen", True, raising=False)
-    monkeypatch.setattr(cli, "_frozen_gui", lambda: 7)
+    monkeypatch.setattr(cli, "_launch_gui", lambda: 7)
     assert run_cli([]) == 7
 
 
-@pytest.mark.parametrize(("attached", "visible", "hide"), [(1, True, True), (2, True, False), (1, False, False)])
-def test_hide_owned_windows_console(
-    monkeypatch: pytest.MonkeyPatch, attached: int, visible: bool, hide: bool
+@pytest.mark.parametrize(("attached", "isatty", "detach"), [(1, True, True), (2, True, False), (1, False, True)])
+def test_detach_owned_windows_console(
+    monkeypatch: pytest.MonkeyPatch, *, attached: int, isatty: bool, detach: bool,
 ) -> None:
-    kernel, user = Mock(), Mock()
+    kernel = Mock()
 
     def console_processes(pointer: object, _count: int) -> int:
         ctypes.cast(pointer, ctypes.POINTER(ctypes.c_ulong))[0] = os.getpid()
         return attached
 
     kernel.GetConsoleProcessList.side_effect = console_processes
-    kernel.GetConsoleWindow.return_value = 123
-    user.IsWindowVisible.return_value = visible
+    stream = Mock()
+    stream.isatty.return_value = isatty
     monkeypatch.setattr(sys, "platform", "win32")
-    monkeypatch.setattr(ctypes, "WinDLL", {"kernel32": kernel, "user32": user}.__getitem__, raising=False)
-    cli._hide_owned_windows_console()
-    if hide:
-        user.ShowWindow.assert_called_once_with(123, 0)
-    else:
-        user.ShowWindow.assert_not_called()
+    monkeypatch.setattr(sys, "stdout", stream)
+    monkeypatch.setattr(sys, "stderr", stream)
+    monkeypatch.setattr(ctypes, "WinDLL", {"kernel32": kernel}.__getitem__, raising=False)
+    cli._detach_owned_windows_console()
+    assert kernel.FreeConsole.called is detach
+    assert (sys.stdout is not stream) is (detach and isatty)
+    if detach and isatty:
+        sys.stdout.close()
 
+
+def test_gui_flag_detaches_owned_console(monkeypatch: pytest.MonkeyPatch) -> None:
+    calls: list[str] = []
+    app = ModuleType("colosseum_extensions.ui.app")
+    app.main = lambda: calls.append("main") or 0  # type: ignore[attr-defined]
+    monkeypatch.setattr(cli, "import_module", lambda _name: app)
+    monkeypatch.setattr(cli, "_detach_owned_windows_console", lambda: calls.append("detach"))
+    assert run_cli(["--gui"]) == 0
+    assert calls == ["detach", "main"]
+
+
+def test_missing_ui_keeps_console(monkeypatch: pytest.MonkeyPatch) -> None:
+    def missing(_name: str) -> ModuleType:
+        raise ModuleNotFoundError("No module named 'colosseum_extensions'", name="colosseum_extensions")
+
+    monkeypatch.setattr(cli, "import_module", missing)
+    monkeypatch.setattr(cli, "_detach_owned_windows_console", lambda: pytest.fail("console detached"))
+    assert run_cli(["--gui"]) == 1
 
 @pytest.mark.parametrize("flag", ["-h", "--help"])
 def test_run_cli_top_level_help_exits_zero(flag: str) -> None:
