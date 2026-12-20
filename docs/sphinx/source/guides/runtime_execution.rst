@@ -346,7 +346,7 @@ Suite variant
 1. Parse suite TOML: ``name``, ``setup[]``, ``tests[]`` (optional
    ``repeat_count`` / ``repeat_for``), optional ``cycle_count`` / ``cycle_for``
    (repeat the whole test list), ``between_tests[]``, ``teardown[]``,
-   ``fail_fast``. The removed ``rip_cord`` key raises at load time if present.
+   ``fail_fast``.
 2. Allocate a :term:`suite container` directory. Write provenance once to the
    container ``debug.log`` and ``execution.sqlite``. Console logging at this
    level does not include that snapshot.

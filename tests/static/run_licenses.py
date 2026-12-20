@@ -1,4 +1,4 @@
-"""Fail closed on installed distribution licenses outside RULES.md.
+"""Fail closed on installed distribution licenses outside the AGENTS.md Rules.
 
 This checks metadata, not copied source or native components hidden by metadata.
 """
@@ -23,21 +23,23 @@ PYINSTALLER_LEGACY_LICENSE = (
 
 def rule_labels(text: str) -> list[str]:
     """Read the normative allowlist, including wrapped bullet text."""
-    section = text.split("Only the following licenses are allowed:", 1)[1].split("---", 1)[0]
+    section = text.split("Only the following licenses are allowed:", 1)[1]
     labels: list[str] = []
     for line in section.splitlines():
         if line.startswith("- "):
             labels.append(line[2:].strip())
-        elif line.strip() and labels:
+        elif line.startswith(" ") and labels:
             labels[-1] += " " + line.strip()
+        elif line.strip() and labels:
+            break
     return labels
 
 
 def load_policy() -> tuple[set[str], dict[str, str]]:
     """Load SPDX mappings, refusing policy drift or unrecognized identifiers."""
     policy = json.loads(POLICY.read_text(encoding="utf-8"))
-    if set(rule_labels((REPO / "RULES.md").read_text(encoding="utf-8"))) != set(policy["rules"]):
-        raise ValueError("RULES.md and license_policy.json differ; review license mappings")
+    if set(rule_labels((REPO / "AGENTS.md").read_text(encoding="utf-8"))) != set(policy["rules"]):
+        raise ValueError("AGENTS.md Rules and license_policy.json differ; review license mappings")
     allowed = {str(canonicalize_license_expression(item)) for entries in policy["rules"].values() for item in entries}
     if any(" " in item for item in allowed):
         raise ValueError("Policy entries must be individual SPDX identifiers")
