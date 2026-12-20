@@ -190,3 +190,21 @@ jobs:
       - run: python tests/regression/run_soak_sim.py --count 5
       - run: python tests/regression/run_soak_inprocess.py --repeat 50
       - run: python tests/regression/run_docgen_check.py --skip-pdf
+
+  # Install the lowest versions every direct dependency allows on the minimum Python;
+  # the test job above covers the newest allowed versions.
+  lowest:
+    name: pytest at lowest direct dependencies (py3.9)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.9"
+      - uses: astral-sh/setup-uv@v10.4.2
+      - name: Install dependency floors, then test tools
+        run: |
+          uv pip install --system --resolution lowest-direct -e .
+          uv pip install --system "pytest>=8.0,<9" "pytest-xdist>=3.6,<4" "packaging>=24.2"
+          uv pip list --system
+      - run: python scripts/run_tests.py --durations=15
