@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 
+import pytest
 from colosseum.config import load_config
 from colosseum.runner.run_discovery import (
     find_output_directories,
@@ -87,10 +88,11 @@ def test_find_run_directory_collision_suffix(isolated_cwd) -> None:
     assert find_run_directory(isolated_cwd, "smoke") == run_dir
 
 
-def test_find_run_directory_result_suffix(isolated_cwd) -> None:
+@pytest.mark.parametrize("suffix", ["-pass", "-fail", "-incomplete", "-incomplete_1"])
+def test_find_run_directory_result_suffix(isolated_cwd, suffix) -> None:
     outputs = isolated_cwd / "outputs"
     outputs.mkdir()
-    run_dir = outputs / "2026-01-01_120000_smoke-fail"
+    run_dir = outputs / f"2026-01-01_120000_smoke{suffix}"
     run_dir.mkdir()
     assert find_run_directory(isolated_cwd, "smoke") == run_dir
 
