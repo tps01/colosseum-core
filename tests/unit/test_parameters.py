@@ -8,9 +8,9 @@ import pytest
 
 from colosseum.config.parameters import (
     ParametersError,
+    _attach_parameter_sources,
     apply_parameters_to_kwargs,
     attach_parameters,
-    attach_stacked_parameters,
     coerce_bool,
     is_limit_section,
     load_parameter,
@@ -332,11 +332,7 @@ def test_attach_stacked_parameters_merges_files(
         '[voltage]\nlimit = "5V"\n\n[current]\nlimit = "5A"\n',
         encoding="utf-8",
     )
-    attach_stacked_parameters(
-        unit_runtime_context,
-        suite_path=suite_path,
-        test_path=test_path,
-    )
+    _attach_parameter_sources(unit_runtime_context, [test_path, suite_path])
     assert unit_runtime_context.parameters_path == suite_path.resolve()
     assert unit_runtime_context.parameters_map == {
         "voltage": {"limit": "5V"},
@@ -357,4 +353,4 @@ def test_procedural_fault_sets_cause(unit_runtime_context) -> None:
     row = unit_runtime_context.db.fetch_table_rows("commands")[-1]
     assert row["status"] == "ERROR"
     assert row["cause"] == "procedural"
-    assert unit_runtime_context.result_aggregator.has_required_procedural_command_error()
+    assert unit_runtime_context.result_aggregator.required_command_errors(cause="procedural")

@@ -95,18 +95,6 @@ def _should_skip(ctx: RuntimeContext, family: str) -> bool:
     return family in _SKIP_BY_MODE.get(ctx.active_execution_mode, frozenset())
 
 
-def should_skip_command(ctx: RuntimeContext) -> bool:
-    return _should_skip(ctx, "command")
-
-
-def should_skip_measurement(ctx: RuntimeContext) -> bool:
-    return _should_skip(ctx, "measurement")
-
-
-def should_skip_verification(ctx: RuntimeContext) -> bool:
-    return _should_skip(ctx, "verification")
-
-
 def resolve_auto_key(
     ctx: RuntimeContext,
     kwargs: dict[str, Any],

@@ -171,9 +171,6 @@ class ResultAggregator:
             },
         )
 
-    def mark_teardown_failed(self) -> None:
-        self.teardown_failed = True
-
     def overall_pass(self) -> bool:
         if self.suite_error or self.teardown_failed:
             return False
@@ -186,9 +183,6 @@ class ResultAggregator:
 
     def failed_required_outcomes(self) -> list[OutcomeRecord]:
         return [row for row in self._records if not row["optional"] and row["status"] in {"FAIL", "ERROR", "BLOCKED"}]
-
-    def has_required_procedural_command_error(self) -> bool:
-        return bool(self.required_command_errors(cause="procedural"))
 
     def required_command_errors(self, *, cause: str | None = None) -> list[OutcomeRecord]:
         """Return scored command errors in execution order."""
