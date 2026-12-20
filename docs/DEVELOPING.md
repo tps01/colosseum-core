@@ -75,14 +75,14 @@ clean project environment. This audit is manual and excluded from the default
 static suite and CI while policy findings are reviewed. Evidence is written to
 `build/license-report.json`.
 
-`tests/static/license_policy.json` maps the allowlist in `RULES.md` to SPDX
+`tests/static/license_policy.json` maps the allowlist in the Rules section of `AGENTS.md` to SPDX
 identifiers; the check fails if their entries drift. Exact legacy aliases are
 supported, but generic BSD labels, unknown licenses, and unrecognized license
 text require review. SPDX `OR` permits an approved choice; `AND` requires every
 term to be approved. `WITH` exceptions are not stripped or implicitly approved.
 LGPL is not automatically approved: the unmodified-artifact condition requires
 review, which metadata alone cannot establish. PyInstaller is the specific
-exception documented in `RULES.md`; its expected license metadata is checked
+exception documented in the Rules section of `AGENTS.md`; its expected license metadata is checked
 without approving the same license for other packages. Do not broaden mappings
 or ignore packages just to make CI pass.
 

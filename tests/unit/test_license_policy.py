@@ -96,8 +96,17 @@ def test_pyinstaller_exception_is_package_and_license_specific(license_text: str
     assert not audit.inspect_distribution(dist, allowed, aliases)["passed"]
 
 
+@pytest.mark.parametrize("terminator", ["---", "### Packaging"])
+def test_rule_labels_stop_at_list_end(terminator: str) -> None:
+    text = (
+        "Only the following licenses are allowed:\n\n- MIT License\n- LGPL - unmodified\n"
+        f"  (no source modifications)\n\n{terminator}\n\n- Put runtime packages in pyproject\n"
+    )
+    assert audit.rule_labels(text) == ["MIT License", "LGPL - unmodified (no source modifications)"]
+
+
 def test_rules_drift_fails(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    (tmp_path / "RULES.md").write_text(
+    (tmp_path / "AGENTS.md").write_text(
         "Only the following licenses are allowed:\n- MIT License\n---",
         encoding="utf-8",
     )
