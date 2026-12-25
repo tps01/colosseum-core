@@ -57,6 +57,7 @@ individually or in suites. The optional **desktop runner** is the separate
    guides/exit_codes
    guides/testware_library
    guides/freezing
+   api/scripting/index
 
 .. toctree::
    :maxdepth: 1
@@ -75,6 +76,7 @@ individually or in suites. The optional **desktop runner** is the separate
    guides/implementing_evidence
    guides/configuration_schema
    guides/python_imports
+   api/plugins/index
 
 First-party plugins
 -------------------
