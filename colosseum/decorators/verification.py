@@ -105,6 +105,11 @@ def _coerce_verification_result(
             message="" if raw_result else "verification returned False",
             optional=optional,
         )
+    if kwargs.get("minimum") is not None and kwargs.get("maximum") is not None:
+        result = apply_tolerance(raw_result, kwargs["minimum"], "GE", optional=optional)
+        if result.status != "PASS":
+            return result
+        return apply_tolerance(raw_result, kwargs["maximum"], "LE", optional=optional)
     limit = _auto_limit_args(kwargs)
     if limit is not None:
         expected, tolerance = limit

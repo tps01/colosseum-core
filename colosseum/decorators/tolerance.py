@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
+from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 
 from ._common import normalize_outcome_status
@@ -348,6 +349,14 @@ def _reference_expected(kwargs: dict[str, Any]) -> object | None:
     return None
 
 
+def _bounds_band(minimum: object, maximum: object) -> str | None:
+    """Encode ordered numeric bounds as a ``+N`` band above the minimum, else ``None``."""
+    if _as_finite_number(minimum) is None or _as_finite_number(maximum) is None:
+        return None
+    band = Decimal(str(maximum)) - Decimal(str(minimum))
+    return f"+{band}" if band >= 0 else None
+
+
 def verification_limit_fields(
     kwargs: dict[str, Any],
 ) -> tuple[Any, str | None, float | str | None]:
@@ -367,7 +376,8 @@ def verification_limit_fields(
         compare_op, stored = _tolerance_evidence(kwargs["tolerance"])
         return expected, compare_op, stored
     if "minimum" in kwargs:
-        return kwargs["minimum"], "GE", None
+        band = _bounds_band(kwargs["minimum"], kwargs.get("maximum"))
+        return kwargs["minimum"], "GE" if band is None else "GELE", band
     if "maximum" in kwargs:
         return kwargs["maximum"], "LE", None
     if "exact" in kwargs:

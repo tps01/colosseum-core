@@ -243,6 +243,20 @@ def test_expected_val_and_minimum_persisted(ctx) -> None:
     assert row["compare_op"] == "GE"
 
 
+def test_minimum_and_maximum_are_both_checked_and_persisted(ctx) -> None:
+    import json
+
+    @verification()
+    def raw_reading(*, key: str, minimum: float | None = None, maximum: float | None = None) -> float:
+        return 5.0
+
+    assert raw_reading(key="above", minimum=0.0, maximum=1.0).status == "FAIL"
+    assert raw_reading(key="on_max", minimum=4.5, maximum=5.0).status == "PASS"
+    row = ctx.db.fetch_table_rows("verifications")[-1]
+    stored = (json.loads(row["expected_json"]), row["compare_op"], json.loads(row["tolerance_json"]))
+    assert stored == (4.5, "GELE", "+0.5")
+
+
 def test_maximum_exact_and_log_compare_ops_persisted(ctx) -> None:
     import json
 

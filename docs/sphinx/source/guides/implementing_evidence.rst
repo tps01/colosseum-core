@@ -89,7 +89,9 @@ row when multiple rows exist (for example after import or direct writes).
 Return the measured value for the decorator to compare against limit kwargs:
 ``expected_val`` or ``expected_result`` with optional ``tolerance``, or the
 supported ``minimum`` / ``maximum`` / ``exact`` / ``expected`` arguments.
-Omitting tolerance requests an exact match. Tolerance can be a numeric +/-
+Both ``minimum`` and ``maximum`` together are inclusive bounds; the evidence
+row stores them as ``GELE`` with the minimum and a ``"+N"`` band up to the
+maximum. Omitting tolerance requests an exact match. Tolerance can be a numeric +/-
 band, a signed one-sided band string such as ``"+10"``, or an operator such as
 ``">="``, ``"GE"``, or ``"!="``. A body that decides the result itself can
 return ``VerificationResult`` or ``bool``.
