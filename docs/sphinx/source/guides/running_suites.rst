@@ -220,26 +220,24 @@ onto each test file by default. Setup, between, and teardown slots load only
 the suite-level file. CLI ``--parameters`` overrides the suite TOML path for the
 whole process.
 
-Each test script can be minimal. The runner provides an output directory through
-``get_context().output_dir`` (the active slot folder under the suite container):
+Each test script can be minimal. ``col.run.output_dir()`` returns the active slot
+folder under the suite container:
 
 **scripts/test_a.py**::
 
-   def main() -> None:
-       from colosseum.context import get_context
+   import colosseum as col
 
-       ctx = get_context()
-       path = ctx.output_dir / "invocations.txt"
+   def main() -> None:
+       path = col.run.output_dir() / "invocations.txt"
        with path.open("a", encoding="utf-8") as handle:
            handle.write("test_a\n")
 
 **scripts/between.py**::
 
-   def main() -> None:
-       from colosseum.context import get_context
+   import colosseum as col
 
-       ctx = get_context()
-       path = ctx.output_dir / "invocations.txt"
+   def main() -> None:
+       path = col.run.output_dir() / "invocations.txt"
        with path.open("a", encoding="utf-8") as handle:
            handle.write("between\n")
 
@@ -283,6 +281,27 @@ passes on the suite only when every test slot that reported it passed.
 During a suite run, ``col.endex()`` finalizes the **current script slot** and returns
 control to the runner (it does not exit the process). The runner finalizes each slot
 automatically when a script returns without calling ``endex()``.
+
+Reading the suite from a script
+-------------------------------
+
+``col.suite`` reports the running suite and its finished slots, and ``col.run``
+reports the current slot. A teardown script can collect every test-slot folder
+and the pass/fail counts so far::
+
+   import colosseum as col
+
+   def main() -> None:
+       counts = col.suite.counts()
+       print(f"{counts['pass']}/{counts['total']} test slots passed")
+       for folder in col.suite.slot_dirs(result="FAIL"):
+           print("failed:", folder)
+
+Lists contain only finished slots, so the teardown slot itself is not included.
+Slot folders already carry their ``-pass`` / ``-fail`` suffix. The container
+folder is renamed after teardown, so do not keep its path beyond the suite. These
+calls never change the verdict. See :doc:`/api/scripting/suite` and
+:doc:`/api/scripting/run`.
 
 Each slot finalize closes ``resource_cache`` (calling ``.close()`` on cached
 handles). Plugin ``register_shutdown`` hooks run once in ``finalize_suite`` after

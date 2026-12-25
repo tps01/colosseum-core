@@ -14,6 +14,7 @@ from colosseum.config.parameters import (
 from colosseum.database import VerificationRow
 
 from ._common import (
+    _should_skip,
     bind_dry_run_policy,
     forwarded_kwargs,
     merge_call_parameters,
@@ -24,7 +25,6 @@ from ._common import (
     resolve_auto_key,
     resolve_command,
     resolve_domain,
-    should_skip_verification,
 )
 from ._kernel import log_evidence, log_evidence_error
 from ._pipeline import EarlyReturn, Identity, PreparedCall, run_decorated_call
@@ -105,6 +105,11 @@ def _coerce_verification_result(
             message="" if raw_result else "verification returned False",
             optional=optional,
         )
+    if kwargs.get("minimum") is not None and kwargs.get("maximum") is not None:
+        result = apply_tolerance(raw_result, kwargs["minimum"], "GE", optional=optional)
+        if result.status != "PASS":
+            return result
+        return apply_tolerance(raw_result, kwargs["maximum"], "LE", optional=optional)
     limit = _auto_limit_args(kwargs)
     if limit is not None:
         expected, tolerance = limit
@@ -134,7 +139,7 @@ class _VerificationBinding:
     wrapper_keywords: frozenset[str]
 
     def should_skip(self, ctx: RuntimeContext) -> bool:
-        return should_skip_verification(ctx)
+        return _should_skip(ctx, self.kind)
 
     def resolve_identity(self, ctx: RuntimeContext, kwargs: dict[str, Any]) -> Identity:
         key, injected = resolve_auto_key(
@@ -383,6 +388,17 @@ def verification(
     *,
     dry_run: object = "log",
 ) -> object:
+    """Record an acceptance check.
+
+    The body returns a measured value (compared against the supplied limits), a
+    boolean, or a :class:`~colosseum.decorators.VerificationResult`. Body
+    exceptions become ERROR results. Required FAIL, ERROR or BLOCKED outcomes fail
+    the run; optional ones do not.
+
+    :param dry_run: ``"log"`` logs and skips the body in dry runs; any other
+        value is used as the result.
+    """
+
     def decorate(func: Callable[..., Any]) -> Callable[..., Any]:
         parameters = signature(func).parameters
         binding = _VerificationBinding(

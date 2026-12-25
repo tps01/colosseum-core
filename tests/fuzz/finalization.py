@@ -42,7 +42,7 @@ def check_input(data: bytes) -> None:
             SimpleNamespace(status="FAIL", optional=False, message="fuzz"),
         )
     if flags & 128:
-        ctx.result_aggregator.mark_teardown_failed()
+        ctx.result_aggregator.teardown_failed = True
     if flags & 32:
         ctx.parameters_map = {"owed": {"expected_val": 1}}
     for index in range(count):

@@ -11,6 +11,7 @@ from colosseum.config.parameters import coerce_optional_kwarg
 from colosseum.database import MeasurementRow
 
 from ._common import (
+    _should_skip,
     bind_dry_run_policy,
     forwarded_kwargs,
     merge_call_parameters,
@@ -19,7 +20,6 @@ from ._common import (
     resolve_auto_key,
     resolve_command,
     resolve_domain,
-    should_skip_measurement,
 )
 from ._dry_run import finish_dry_run_missing_key
 from ._kernel import log_evidence, log_evidence_error, record_error_event, short_repr
@@ -51,7 +51,7 @@ class _MeasurementBinding:
     wrapper_keywords: frozenset[str]
 
     def should_skip(self, ctx: RuntimeContext) -> bool:
-        return should_skip_measurement(ctx)
+        return _should_skip(ctx, self.kind)
 
     def resolve_identity(self, ctx: RuntimeContext, kwargs: dict[str, Any]) -> Identity:
         key, injected = resolve_auto_key(ctx, kwargs, family="measurement")
@@ -266,6 +266,16 @@ def measurement(
     multi_row: bool = False,
     dry_run: object = "log",
 ) -> object:
+    """Record a function's return value as a measurement and return it unchanged.
+
+    Identity is domain, command, key and row index. A key is required unless
+    ``col.auto_key()`` is active.
+
+    :param multi_row: Record a sequence as indexed rows.
+    :param dry_run: ``"log"`` logs and skips the body in dry runs; any other
+        value is returned in its place.
+    """
+
     def decorate(func: Callable[..., Any]) -> Callable[..., Any]:
         parameters = signature(func).parameters
         binding = _MeasurementBinding(

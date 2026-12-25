@@ -15,6 +15,7 @@ from colosseum.database import CommandRow
 from colosseum.exceptions import ProceduralFault
 
 from ._common import (
+    _should_skip,
     bind_dry_run_policy,
     forwarded_kwargs,
     merge_call_parameters,
@@ -22,7 +23,6 @@ from ._common import (
     publish_optional_parameter,
     resolve_command,
     resolve_domain,
-    should_skip_command,
 )
 from ._kernel import log_evidence, log_evidence_error, record_error_event, short_repr
 from ._pipeline import EarlyReturn, Identity, PreparedCall, run_decorated_call
@@ -41,6 +41,8 @@ R = TypeVar("R")
 
 @dataclass
 class CommandResult:
+    """Explicit outcome a ``@command`` body can return instead of raising."""
+
     status: str
     message: str = ""
     optional: bool = False
@@ -65,7 +67,7 @@ class _CommandBinding:
     wrapper_keywords: frozenset[str]
 
     def should_skip(self, ctx: RuntimeContext) -> bool:
-        return should_skip_command(ctx)
+        return _should_skip(ctx, self.kind)
 
     def resolve_identity(self, ctx: RuntimeContext, kwargs: dict[str, Any]) -> Identity:
         del ctx
@@ -265,6 +267,16 @@ def command(
 
 
 def command(_func: Callable[..., Any] | None = None, *, dry_run: object = "log") -> object:
+    """Record calls to an action as command evidence.
+
+    A required failure records ERROR and re-raises; with ``optional=True`` it
+    records ERROR and returns ``None``. ``key=`` and ``optional=`` are stripped
+    before a body that does not declare them.
+
+    :param dry_run: ``"log"`` logs and skips the body in dry runs; any other
+        value is returned in its place.
+    """
+
     def decorate(func: Callable[..., Any]) -> Callable[..., Any]:
         params = signature(func).parameters
         binding = _CommandBinding(

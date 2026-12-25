@@ -29,6 +29,7 @@ User guide for running tests and developing plugins.
    guides/troubleshooting
    guides/platform_notes
    guides/freezing
+   api/scripting/index
 
 .. raw:: latex
 
@@ -42,6 +43,7 @@ User guide for running tests and developing plugins.
    guides/implementing_evidence
    guides/configuration_schema
    guides/python_imports
+   api/plugins/index
 
 .. raw:: latex
 

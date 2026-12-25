@@ -99,6 +99,8 @@ CommandRecord = CommandRow
 
 @dataclass
 class RunMetadataRecord:
+    """One run metadata row."""
+
     key: str
     value: str
 
@@ -214,6 +216,12 @@ def _active_ctx() -> RuntimeContext:
 
 
 def read_measurements() -> list[MeasurementRecord]:
+    """Return every measurement the current run or slot recorded, oldest first.
+
+    For inspection only; ``col.endex()`` decides the result.
+
+    :raises RuntimeError: Before the run's database exists.
+    """
     ctx = _active_ctx()
     if not ctx.db.is_initialized():
         raise RuntimeError("Database is not initialized for this run")
@@ -221,6 +229,12 @@ def read_measurements() -> list[MeasurementRecord]:
 
 
 def read_verifications() -> list[VerificationRecord]:
+    """Return every verification the current run or slot recorded, oldest first.
+
+    For inspection only; ``col.endex()`` decides the result.
+
+    :raises RuntimeError: Before the run's database exists.
+    """
     ctx = _active_ctx()
     if not ctx.db.is_initialized():
         raise RuntimeError("Database is not initialized for this run")
@@ -228,6 +242,10 @@ def read_verifications() -> list[VerificationRecord]:
 
 
 def read_run_metadata() -> list[RunMetadataRecord]:
+    """Return the current run's metadata rows.
+
+    :raises RuntimeError: Before the run's database exists.
+    """
     ctx = _active_ctx()
     if not ctx.db.is_initialized():
         raise RuntimeError("Database is not initialized for this run")
@@ -235,6 +253,12 @@ def read_run_metadata() -> list[RunMetadataRecord]:
 
 
 def read_table(name: str) -> list[dict[str, object]]:
+    """Return all rows of an evidence table in the current run's database.
+
+    :param name: Table name, for example ``events``.
+    :raises RuntimeError: Before the run's database exists.
+    :raises ValueError: For a table that is not readable this way.
+    """
     ctx = _active_ctx()
     if not ctx.db.is_initialized():
         raise RuntimeError("Database is not initialized for this run")
@@ -292,8 +316,8 @@ class DatabaseManager:
         self._readonly = False
         self._db_path = Path(db_path)
         self._conn = sqlite3.connect(str(db_path), check_same_thread=False)
-        self._conn.executescript(SCHEMA_SQL)
-        self._conn.commit()
+        # One transaction: each autocommitted CREATE is its own disk sync (slow on Windows).
+        self._conn.executescript(f"BEGIN;\n{SCHEMA_SQL}\nCOMMIT;")
         self._start_write_queue()
 
     def open_readonly(self, db_path: Path) -> None:

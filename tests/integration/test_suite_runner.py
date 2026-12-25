@@ -402,8 +402,9 @@ def test_error_only_fail_fast_handles_runner_errors(
         original = suite_mod.begin_script_slot
         module, method = suite_mod, "begin_script_slot"
     else:
-        original = finalize.finalize_run
-        module, method = finalize, "finalize_run"
+        # Fail inside finalize_run so its own cleanup closes the slot's logger and DB.
+        original = finalize._finalize_collect
+        module, method = finalize, "_finalize_collect"
 
     def invoke(ctx, *args, **kwargs):
         phase = kwargs.get("phase", ctx.phase)
@@ -722,6 +723,8 @@ def test_suite_logger_close_failure_still_writes_summary(
         raise OSError("induced suite logger close failure")
 
     monkeypatch.setattr(exit_policy, "close_logger_handlers", boom)
+    # The suite log stays open on purpose, so the container rename retries on Windows; skip the waits.
+    monkeypatch.setattr("colosseum.runner.runtime.time.sleep", lambda _seconds: None)
     suite = fixtures_dir / "suites" / "happy.toml"
     _run_suite_expect_exit(suite, core_config, isolated_cwd, 0)
     container = latest_suite_container(isolated_cwd)
@@ -794,14 +797,16 @@ def test_support_finalize_error_fails_suite_and_respects_fail_fast(
     """Finalize errors on supporting slots always fail the suite; fail_fast gates the schedule."""
     from colosseum.results import finalize
 
-    original = finalize.finalize_run
+    # Fail inside finalize_run so its own cleanup closes the slot's logger and DB;
+    # replacing finalize_run itself would leak handles that block the folder rename on Windows.
+    original = finalize._finalize_collect
 
     def boom(ctx, *args, **kwargs):
         if ctx.phase == phase:
             raise OSError(f"induced {phase} finalize failure")
         return original(ctx, *args, **kwargs)
 
-    monkeypatch.setattr(finalize, "finalize_run", boom)
+    monkeypatch.setattr(finalize, "_finalize_collect", boom)
     scripts = (fixtures_dir / "scripts").as_posix()
     fail_fast_toml = {False: "false", True: "true", "error": '"error"'}[fail_fast]
     suite = isolated_cwd / "suite.toml"
@@ -1102,3 +1107,35 @@ def test_suite_parameter_stacking_false_excludes_test_file(
     slot = _slot_with_stem(latest_suite_container(isolated_cwd), "param_probe")
     payload = json.loads((slot / "params.json").read_text(encoding="utf-8"))
     assert payload == {"voltage": None, "current": "3A", "missing": None}
+
+
+def test_teardown_reads_finished_slots_through_col_suite(isolated_cwd):
+    root = isolated_cwd
+    (root / "case.py").write_text(
+        "import colosseum as col\n"
+        "def main():\n"
+        "    slot = col.suite.current_slot()\n"
+        "    assert (col.run.kind(), col.run.phase()) == ('suite', 'test')\n"
+        "    assert slot.output_dir == col.run.output_dir() and slot.repeat_index is not None\n",
+        encoding="utf-8",
+    )
+    (root / "teardown.py").write_text(
+        "import json\n"
+        "import colosseum as col\n"
+        "def main():\n"
+        "    assert col.run.phase() == 'teardown'\n"
+        "    payload = {'dirs': [p.name for p in col.suite.slot_dirs()], 'counts': col.suite.counts(),\n"
+        "               'phases': [s.phase for s in col.suite.slots()]}\n"
+        "    (col.suite.output_dir() / 'probe.json').write_text(json.dumps(payload))\n",
+        encoding="utf-8",
+    )
+    suite = root / "suite.toml"
+    suite.write_text(
+        'name = "probe"\ntests = [{path = "case.py", repeat_count = 2}]\nteardown = ["teardown.py"]\n',
+        encoding="utf-8",
+    )
+    _run_suite_expect_exit(suite, None, root, 0)
+    payload = json.loads((latest_suite_container(root) / "probe.json").read_text(encoding="utf-8"))
+    assert payload["phases"] == ["test", "test"]
+    assert len(payload["dirs"]) == 2 and all("_case-pass" in name for name in payload["dirs"])
+    assert payload["counts"] == {"total": 2, "pass": 2, "fail": 0, "pass_percent": 100.0, "fail_percent": 0.0}

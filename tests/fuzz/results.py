@@ -50,7 +50,7 @@ def check_input(data: bytes) -> None:
         for index, opcode in enumerate(sequence):
             action = opcode % 5
             if action == 4:
-                agg.mark_teardown_failed()
+                agg.teardown_failed = True
                 teardown, failed = True, True
                 continue
             if action == 3:
