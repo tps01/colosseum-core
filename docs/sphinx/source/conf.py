@@ -25,7 +25,9 @@ copyright = "tps01"
 author = "tps01"
 release = str(_pyproject["project"]["version"])
 
-extensions: list[str] = []
+extensions = ["sphinx.ext.autodoc"]
+add_module_names = False
+autodoc_class_signature = "separated"
 
 templates_path = ["_templates"]
 exclude_patterns = ["_build", "Thumbs.db", ".DS_Store"]

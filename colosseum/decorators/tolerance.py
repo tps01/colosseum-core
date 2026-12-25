@@ -15,6 +15,11 @@ if TYPE_CHECKING:
 
 @dataclass
 class VerificationResult:
+    """Explicit outcome a ``@verification`` body can return.
+
+    ``actual`` is recorded as the measured value.
+    """
+
     status: str
     message: str = ""
     optional: bool = False

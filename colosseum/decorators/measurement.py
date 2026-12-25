@@ -266,6 +266,16 @@ def measurement(
     multi_row: bool = False,
     dry_run: object = "log",
 ) -> object:
+    """Record a function's return value as a measurement and return it unchanged.
+
+    Identity is domain, command, key and row index. A key is required unless
+    ``col.auto_key()`` is active.
+
+    :param multi_row: Record a sequence as indexed rows.
+    :param dry_run: ``"log"`` logs and skips the body in dry runs; any other
+        value is returned in its place.
+    """
+
     def decorate(func: Callable[..., Any]) -> Callable[..., Any]:
         parameters = signature(func).parameters
         binding = _MeasurementBinding(

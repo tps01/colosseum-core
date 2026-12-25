@@ -97,6 +97,15 @@ class RuntimeContext:
 
 
 def get_context() -> RuntimeContext:
+    """Return the active runtime context.
+
+    Plugins may rely on ``config``, ``output_dir``, ``db``, ``resource_cache`` and
+    ``no_artifacts``; other fields are internal. Scripts should use ``col.run`` and
+    ``col.suite`` instead.
+
+    :raises RuntimeError: Before ``col.config.load_config()`` or ``colosseum run``
+        starts the runtime.
+    """
     if _ACTIVE_CONTEXT is None:
         raise RuntimeError(
             "Runtime is not initialized. Call col.config.load_config() or use `colosseum run`.",

@@ -41,6 +41,8 @@ R = TypeVar("R")
 
 @dataclass
 class CommandResult:
+    """Explicit outcome a ``@command`` body can return instead of raising."""
+
     status: str
     message: str = ""
     optional: bool = False
@@ -265,6 +267,16 @@ def command(
 
 
 def command(_func: Callable[..., Any] | None = None, *, dry_run: object = "log") -> object:
+    """Record calls to an action as command evidence.
+
+    A required failure records ERROR and re-raises; with ``optional=True`` it
+    records ERROR and returns ``None``. ``key=`` and ``optional=`` are stripped
+    before a body that does not declare them.
+
+    :param dry_run: ``"log"`` logs and skips the body in dry runs; any other
+        value is returned in its place.
+    """
+
     def decorate(func: Callable[..., Any]) -> Callable[..., Any]:
         params = signature(func).parameters
         binding = _CommandBinding(
