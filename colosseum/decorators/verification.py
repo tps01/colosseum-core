@@ -383,6 +383,17 @@ def verification(
     *,
     dry_run: object = "log",
 ) -> object:
+    """Record an acceptance check.
+
+    The body returns a measured value (compared against the supplied limits), a
+    boolean, or a :class:`~colosseum.decorators.VerificationResult`. Body
+    exceptions become ERROR results. Required FAIL, ERROR or BLOCKED outcomes fail
+    the run; optional ones do not.
+
+    :param dry_run: ``"log"`` logs and skips the body in dry runs; any other
+        value is used as the result.
+    """
+
     def decorate(func: Callable[..., Any]) -> Callable[..., Any]:
         parameters = signature(func).parameters
         binding = _VerificationBinding(

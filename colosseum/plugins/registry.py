@@ -23,6 +23,11 @@ class PluginRegistrationError(RuntimeError):
 
 
 class PluginRegistry:
+    """Namespaces, config sections, report listeners and shutdown hooks plugins register.
+
+    A plugin's ``colosseum.plugins`` entry point receives the active registry.
+    """
+
     def __init__(self) -> None:
         self._sections: dict[str, ConfigSectionSpec] = {}
         self._namespaces: dict[str, types.ModuleType] = {}
@@ -31,6 +36,10 @@ class PluginRegistry:
         self._loaded = False
 
     def register_config_section(self, spec: ConfigSectionSpec) -> None:
+        """Claim the config TOML table described by ``spec``.
+
+        :raises PluginRegistrationError: If another plugin already owns the table.
+        """
         if spec.dotted_path in self._sections:
             raise PluginRegistrationError(
                 f"Config section `{spec.dotted_path}` is already registered.",
@@ -38,6 +47,10 @@ class PluginRegistry:
         self._sections[spec.dotted_path] = spec
 
     def register_namespace(self, name: str, module: types.ModuleType) -> None:
+        """Expose ``module`` to scripts as ``col.<name>``.
+
+        :raises PluginRegistrationError: If the name is already registered.
+        """
         if name in self._namespaces:
             raise PluginRegistrationError(f"Namespace `{name}` is already registered.")
         self._namespaces[name] = module
@@ -45,9 +58,14 @@ class PluginRegistry:
         _logger.debug("Registered namespace `%s`", name)
 
     def register_shutdown(self, hook: Callable[[], None]) -> None:
+        """Run ``hook`` once when the run or suite ends, newest hook first."""
         self._shutdown_hooks.append(hook)
 
     def register_listener(self, name: str, callback: ListenerCallback) -> None:
+        """Add a report listener that runs after finalize when ``name`` is enabled.
+
+        :raises PluginRegistrationError: If the name is already registered.
+        """
         if name in self._listeners:
             raise PluginRegistrationError(f"Report listener `{name}` is already registered.")
         self._listeners[name] = callback
@@ -87,6 +105,7 @@ class PluginRegistry:
         return self._namespaces[name]
 
     def has_namespace(self, name: str) -> bool:
+        """Return whether ``col.<name>`` is registered."""
         return name in self._namespaces
 
     def run_shutdown(self) -> None:

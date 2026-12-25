@@ -23,7 +23,7 @@ _logger = get_logger("colosseum.config")
 
 
 class ConfigError(RuntimeError):
-    pass
+    """A config file or section is missing, unreadable or invalid."""
 
 
 @dataclass
@@ -118,6 +118,7 @@ def normalize_sections(
 
 
 def default_test_name() -> str:
+    """Return the run name used when none is given: the running script's stem, or ``run``."""
     import sys
 
     main_script = Path(sys.argv[0])
@@ -292,6 +293,12 @@ def log_loaded_config(ctx: RuntimeContext) -> None:
 
 
 def get(dotted: str, default: object | None = None) -> object | None:
+    """Return a config section by dotted path, or ``default`` when it is absent.
+
+    :param dotted: Section path, for example ``colosseum.reports``.
+    :param default: Value returned when the section is missing.
+    :raises ConfigError: If no config is loaded and no default is given.
+    """
     try:
         ctx = get_context()
     except RuntimeError:
@@ -311,6 +318,7 @@ def get(dotted: str, default: object | None = None) -> object | None:
 
 
 def is_loaded() -> bool:
+    """Return ``True`` once a config file is loaded for this process."""
     try:
         ctx = get_context()
     except RuntimeError:

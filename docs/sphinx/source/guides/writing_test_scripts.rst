@@ -68,6 +68,19 @@ resolve them yourself.
 Direct ``python script.py`` needs ``load_config`` (or equivalent) before
 decorators / ``endex``.
 
+``col.run`` describes the current script: its name, output folder, phase, start
+time, and the input files in effect. For example, write an extra file beside the
+run's evidence::
+
+   import colosseum as col
+
+   def main() -> None:
+       if (folder := col.run.output_dir()) is not None:  # None with --no-artifacts
+           (folder / "notes.txt").write_text(f"{col.run.name()}: {col.run.outcome_so_far()}")
+
+``col.run.outcome_so_far()`` is for logging only; ``col.endex()`` decides the
+result. See :doc:`/api/scripting/run`.
+
 Recommended project layout
 --------------------------
 

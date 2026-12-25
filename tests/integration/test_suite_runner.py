@@ -1107,3 +1107,35 @@ def test_suite_parameter_stacking_false_excludes_test_file(
     slot = _slot_with_stem(latest_suite_container(isolated_cwd), "param_probe")
     payload = json.loads((slot / "params.json").read_text(encoding="utf-8"))
     assert payload == {"voltage": None, "current": "3A", "missing": None}
+
+
+def test_teardown_reads_finished_slots_through_col_suite(isolated_cwd):
+    root = isolated_cwd
+    (root / "case.py").write_text(
+        "import colosseum as col\n"
+        "def main():\n"
+        "    slot = col.suite.current_slot()\n"
+        "    assert (col.run.kind(), col.run.phase()) == ('suite', 'test')\n"
+        "    assert slot.output_dir == col.run.output_dir() and slot.repeat_index is not None\n",
+        encoding="utf-8",
+    )
+    (root / "teardown.py").write_text(
+        "import json\n"
+        "import colosseum as col\n"
+        "def main():\n"
+        "    assert col.run.phase() == 'teardown'\n"
+        "    payload = {'dirs': [p.name for p in col.suite.slot_dirs()], 'counts': col.suite.counts(),\n"
+        "               'phases': [s.phase for s in col.suite.slots()]}\n"
+        "    (col.suite.output_dir() / 'probe.json').write_text(json.dumps(payload))\n",
+        encoding="utf-8",
+    )
+    suite = root / "suite.toml"
+    suite.write_text(
+        'name = "probe"\ntests = [{path = "case.py", repeat_count = 2}]\nteardown = ["teardown.py"]\n',
+        encoding="utf-8",
+    )
+    _run_suite_expect_exit(suite, None, root, 0)
+    payload = json.loads((latest_suite_container(root) / "probe.json").read_text(encoding="utf-8"))
+    assert payload["phases"] == ["test", "test"]
+    assert len(payload["dirs"]) == 2 and all("_case-pass" in name for name in payload["dirs"])
+    assert payload["counts"] == {"total": 2, "pass": 2, "fail": 0, "pass_percent": 100.0, "fail_percent": 0.0}

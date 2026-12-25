@@ -286,7 +286,7 @@ def _text(value: object) -> str:
     return value if isinstance(value, str) else ""
 
 
-def _test_slot_counts(slots: list[SuiteSlotResult]) -> dict[str, int | float]:
+def test_slot_counts(slots: list[SuiteSlotResult]) -> dict[str, int | float]:
     total = len(slots)
     passed = sum(1 for slot in slots if slot.overall == "PASS")
     failed = sum(1 for slot in slots if slot.overall == "FAIL")
@@ -331,8 +331,8 @@ def _failure_rank_key(
     return (-count, script, domain, command, key, test_index)
 
 
-def _common_failed_verifications(
-    slots: list[SuiteSlotResult],
+def common_failed_verifications(
+    slots: list[SuiteSlotResult], limit: int = 10,
 ) -> list[dict[str, int | str]]:
     repeated = _repeated_test_indexes(slots)
     totals: dict[tuple[int, str, str, str, str], int] = {}
@@ -354,7 +354,7 @@ def _common_failed_verifications(
             "command": command,
             "key": key,
         }
-        for (test_index, script, domain, command, key), count in ranked[:10]
+        for (test_index, script, domain, command, key), count in ranked[:limit]
     ]
 
 
@@ -370,8 +370,8 @@ def build_suite_summary(ctx: RuntimeContext, *, exit_code: int, overall: str) ->
     started = ctx.suite_started_at
     started_utc = started.astimezone(timezone.utc) if started is not None else None
     test_slots = ctx.suite_test_results
-    slot_counts = _test_slot_counts(test_slots)
-    common_failures = _common_failed_verifications(test_slots)
+    slot_counts = test_slot_counts(test_slots)
+    common_failures = common_failed_verifications(test_slots)
     requirement_rows = rollup_suite_requirements(test_slots)
     payload: dict[str, Any] = {
         "colosseum_version": ctx.framework_version,
