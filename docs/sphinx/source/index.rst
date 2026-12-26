@@ -45,7 +45,8 @@ individually or in suites. The optional **desktop runner** is the separate
    guides/writing_test_scripts
 
 .. toctree::
-   :maxdepth: 1
+   :maxdepth: 2
+   :titlesonly:
    :caption: User guide
 
    guides/measurements_verifications
@@ -68,7 +69,8 @@ individually or in suites. The optional **desktop runner** is the separate
    guides/troubleshooting
 
 .. toctree::
-   :maxdepth: 1
+   :maxdepth: 2
+   :titlesonly:
    :caption: Development
 
    guides/runtime_execution
